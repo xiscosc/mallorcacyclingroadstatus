@@ -19,7 +19,7 @@ back.forEach(([lng, lat], i) => {
 
 // URL-safe, compact, and read back with name and date.
 const params = shareParams({ name: 'Test', coordinates: route }, '2026-11-14');
-assert.match(params.get('t')!, /^[A-Za-z0-9_-]+$/);
+assert.match(params.get('t')!, /^[A-Za-z0-9]+$/); // no `-`/`_`: WhatsApp cuts links there
 assert.ok(params.toString().length < 4000, `params are ${params.toString().length} chars`);
 const shared = readShare(params)!;
 assert.equal(shared.name, 'Test');
@@ -41,7 +41,17 @@ const dense = densify(
 assert.ok(dense.length >= 43);
 assert.deepEqual(dense.at(-1), [2.61, 39.7]);
 
-// Malformed params are rejected.
+// Big jumps and negative deltas round-trip exactly.
+const far: [number, number][] = [
+	[0, 0],
+	[2.6543, 39.7123],
+	[-179.9999, -89.9999],
+	[179.9999, 89.9999]
+];
+assert.deepEqual(decodeRoute(encodeRoute(far)), far);
+
+// Malformed params are rejected, including a value cut off mid-number.
+assert.equal(readShare(new URLSearchParams(`t=${encodeRoute(far).slice(0, -1)}`)), null);
 assert.equal(readShare(new URLSearchParams('t=%21%21')), null);
 assert.equal(readShare(new URLSearchParams('')), null);
 assert.equal(readShare(new URLSearchParams(`t=${encodeRoute(route)}&d=bad`))?.date, '');

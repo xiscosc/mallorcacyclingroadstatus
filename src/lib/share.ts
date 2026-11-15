@@ -1,15 +1,17 @@
 /**
  * Share links carry the whole route in the URL (nothing is stored server-side):
- * `/share?t=<route>&n=<name>&d=<yyyy-MM-dd>`. The route is simplified, then written as a
- * Google encoded polyline at precision 4 (~10 m). Deflating it on top only saved ~6% on real
- * routes (the deltas are already dense), so the length comes from dropping precision instead.
+ * `/share?t=<route>&d=<yyyy-MM-dd>&n=<name>`. The route is simplified, then written as
+ * zigzag deltas at precision 4 (~10 m), like a Google encoded polyline. Deflating it on top only
+ * saved ~6% on real routes (the deltas are already dense), so the length comes from precision.
  */
 
 type LngLat = [number, number];
 
-// Polyline chunks are 6-bit values (shifted by 63 in the classic format). Writing them in the
-// base64url alphabet instead keeps the param free of characters that need percent-escaping.
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+// Letters and digits only: WhatsApp ends a link at its first `-`, so base64url's `-`/`_` cut
+// shared routes short. Each value is written in base 31, little-endian: the first 31 symbols
+// end a value, the other 31 mark a digit with more to come (polyline's continuation bit).
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const BASE = 31;
 
 /** Simplification tolerance: plus ~7 m of rounding, still inside the route checker's 25 m. */
 const SIMPLIFY_M = 10;
@@ -24,9 +26,10 @@ export type SharedRoute = { name?: string; coordinates: LngLat[]; date: string }
 
 export function shareParams(route: { name?: string; coordinates: LngLat[] }, date: string) {
 	const params = new URLSearchParams({ t: encodeRoute(simplify(route.coordinates, SIMPLIFY_M)) });
+	if (date) params.set('d', date);
+	// Last: a free-text name may hold characters link detectors stop at.
 	const name = route.name?.trim().slice(0, MAX_NAME);
 	if (name) params.set('n', name);
-	if (date) params.set('d', date);
 	return params;
 }
 
@@ -58,11 +61,11 @@ export function encodeRoute(coords: LngLat[]): string {
 }
 
 function encodeValue(n: number): string {
-	let v = n < 0 ? ~(n << 1) : n << 1;
+	let v = n < 0 ? -2 * n - 1 : 2 * n;
 	let s = '';
-	while (v >= 0x20) {
-		s += ALPHABET[0x20 | (v & 0x1f)];
-		v >>= 5;
+	while (v >= BASE) {
+		s += ALPHABET[BASE + (v % BASE)];
+		v = Math.floor(v / BASE);
 	}
 	return s + ALPHABET[v];
 }
@@ -74,11 +77,12 @@ export function decodeRoute(str: string): LngLat[] | null {
 	let lng = 0;
 	const next = (): number | null => {
 		let result = 0;
-		for (let shift = 0; shift <= 30; shift += 5) {
-			const b = ALPHABET.indexOf(str[i++] ?? '');
+		// Six digits cover any delta on Earth at precision 4 (31^6 > 2 × 3.6M).
+		for (let mul = 1; mul <= BASE ** 5; mul *= BASE) {
+			const b = i < str.length ? ALPHABET.indexOf(str[i++]) : -1;
 			if (b < 0) return null;
-			result |= (b & 0x1f) << shift;
-			if (b < 0x20) return result & 1 ? ~(result >> 1) : result >> 1;
+			result += (b % BASE) * mul;
+			if (b < BASE) return result % 2 ? -(result + 1) / 2 : result / 2;
 		}
 		return null;
 	};
