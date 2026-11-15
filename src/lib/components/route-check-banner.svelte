@@ -14,6 +14,7 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import ShareDialog from '$lib/components/share-dialog.svelte';
+	import { page } from '$app/state';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import { tick } from 'svelte';
@@ -109,7 +110,10 @@
 	);
 
 	// The OS share sheet only: browsers without it (e.g. desktop Firefox) don't get the button.
-	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+	// Not on a share page either: a shared route isn't re-shared.
+	const canShare = $derived(
+		typeof navigator !== 'undefined' && 'share' in navigator && page.route.id !== '/share/[id]'
+	);
 	let shareOpen = $state(false);
 
 	const visibleGroups = $derived(expanded ? groups : groups.slice(0, VISIBLE_EVENTS));
