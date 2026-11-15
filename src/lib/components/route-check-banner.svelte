@@ -14,6 +14,7 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { shareParams } from '$lib/share';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
@@ -24,13 +25,10 @@
 
 	let {
 		checker,
-		notes,
-		snapshot
+		notes
 	}: {
 		checker: RouteChecker;
 		notes: Record<string, Note>;
-		/** Picture of the map as shown, attached to the share when the target accepts files. */
-		snapshot?: () => Promise<Blob | null>;
 	} = $props();
 
 	const VISIBLE_EVENTS = 3;
@@ -119,14 +117,9 @@
 		// Strava's API terms forbid showing one athlete's route to others, so those links point back to Strava.
 		const url = checker.stravaRouteId
 			? `https://www.strava.com/routes/${checker.stravaRouteId}`
-			: `${page.url.origin}${page.url.pathname}?${shareParams(checker.track, checker.rideDate)}`;
-		const data: ShareData = { title, text, url };
-		// Not for Strava routes: its API terms forbid showing an athlete's route to others.
-		const image = checker.stravaRouteId ? null : await snapshot?.();
-		const file = image && new File([image], 'route.jpg', { type: 'image/jpeg' });
-		if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
+			: `${page.url.origin}${resolve('/share')}?${shareParams(checker.track, checker.rideDate)}`;
 		// Rejects with AbortError when the user closes the share sheet: nothing to do.
-		await navigator.share(data).catch(() => {});
+		await navigator.share({ title, text, url }).catch(() => {});
 	}
 
 	const visibleGroups = $derived(expanded ? groups : groups.slice(0, VISIBLE_EVENTS));

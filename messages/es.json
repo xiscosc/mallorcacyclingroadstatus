@@ -2,6 +2,8 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"page_title": "Mallorca Cycling Road Status · Cortes de carretera en directo y comprobador de rutas GPX",
 	"page_description": "Cortes de carretera en directo en la red de carreteras ciclistas de Mallorca. Sube un archivo GPX o pega una URL de ruta de Komoot o Strava para ver si tu ruta está afectada. Gratis, actualizado cada pocas horas.",
+	"share_meta_title": "Comprobación de ruta · Mallorca Cycling Road Status",
+	"share_meta_description": "Te han compartido una ruta en bici. Ábrela para ver si pasa por algún corte de carretera activo en Mallorca.",
 	"home_heading": "Mallorca Cycling",
 	"home_heading_status": "Estado de las carreteras",
 	"home_no_closures": "Sin cortes de carretera activos",

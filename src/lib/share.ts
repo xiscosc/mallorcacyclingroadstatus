@@ -1,7 +1,8 @@
 /**
  * Share links carry the whole route in the URL (nothing is stored server-side):
- * `?r=<route>&n=<name>&d=<yyyy-MM-dd>`. The route is simplified, then written as a
- * Google encoded polyline (precision 5, ~1 m).
+ * `/share?t=<route>&n=<name>&d=<yyyy-MM-dd>`. The route is simplified, then written as a
+ * Google encoded polyline at precision 4 (~10 m). Deflating it on top only saved ~6% on real
+ * routes (the deltas are already dense), so the length comes from dropping precision instead.
  */
 
 type LngLat = [number, number];
@@ -10,8 +11,9 @@ type LngLat = [number, number];
 // base64url alphabet instead keeps the param free of characters that need percent-escaping.
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
-/** Simplification tolerance: well inside the route checker's 25 m. */
+/** Simplification tolerance: plus ~7 m of rounding, still inside the route checker's 25 m. */
 const SIMPLIFY_M = 10;
+const PRECISION = 1e4;
 /** Shared routes are refilled to this spacing before checking (see `densify`). */
 export const DENSIFY_M = 20;
 /** Upper bound on decoded points, so a crafted URL can't make the server or client grind. */
@@ -21,7 +23,7 @@ const MAX_NAME = 80;
 export type SharedRoute = { name?: string; coordinates: LngLat[]; date: string };
 
 export function shareParams(route: { name?: string; coordinates: LngLat[] }, date: string) {
-	const params = new URLSearchParams({ r: encodeRoute(simplify(route.coordinates, SIMPLIFY_M)) });
+	const params = new URLSearchParams({ t: encodeRoute(simplify(route.coordinates, SIMPLIFY_M)) });
 	const name = route.name?.trim().slice(0, MAX_NAME);
 	if (name) params.set('n', name);
 	if (date) params.set('d', date);
@@ -30,8 +32,8 @@ export function shareParams(route: { name?: string; coordinates: LngLat[] }, dat
 
 /** Reads a share link's params; null when there is no route or it is malformed. */
 export function readShare(params: URLSearchParams): SharedRoute | null {
-	const r = params.get('r');
-	const coordinates = r ? decodeRoute(r) : null;
+	const t = params.get('t');
+	const coordinates = t ? decodeRoute(t) : null;
 	if (!coordinates || coordinates.length < 2) return null;
 	const date = params.get('d') ?? '';
 	return {
@@ -46,8 +48,8 @@ export function encodeRoute(coords: LngLat[]): string {
 	let prevLat = 0;
 	let prevLng = 0;
 	for (const [lng, lat] of coords) {
-		const la = Math.round(lat * 1e5);
-		const lo = Math.round(lng * 1e5);
+		const la = Math.round(lat * PRECISION);
+		const lo = Math.round(lng * PRECISION);
 		out += encodeValue(la - prevLat) + encodeValue(lo - prevLng);
 		prevLat = la;
 		prevLng = lo;
@@ -86,7 +88,7 @@ export function decodeRoute(str: string): LngLat[] | null {
 		if (dLat === null || dLng === null || coords.length >= MAX_POINTS) return null;
 		lat += dLat;
 		lng += dLng;
-		coords.push([lng / 1e5, lat / 1e5]);
+		coords.push([lng / PRECISION, lat / PRECISION]);
 	}
 	return coords;
 }

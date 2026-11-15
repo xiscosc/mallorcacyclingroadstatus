@@ -2,6 +2,8 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"page_title": "Mallorca Cycling Road Status · Aktuelle Straßensperrungen & GPX-Routenprüfer",
 	"page_description": "Aktuelle Straßensperrungen im Rennrad-Streckennetz Mallorcas. Lade eine GPX-Datei hoch oder füge eine Komoot- oder Strava-Route ein, um zu sehen, ob deine Tour betroffen ist. Kostenlos, alle paar Stunden aktualisiert.",
+	"share_meta_title": "Routencheck · Mallorca Cycling Road Status",
+	"share_meta_description": "Jemand hat eine Radroute mit dir geteilt. Öffne sie, um zu sehen, ob sie eine aktuelle Straßensperrung auf Mallorca kreuzt.",
 	"home_heading": "Mallorca Cycling",
 	"home_heading_status": "Straßenstatus",
 	"home_no_closures": "Keine aktiven Straßensperrungen",

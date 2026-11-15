@@ -2,6 +2,8 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"page_title": "Mallorca Cycling Road Status · Live road closures & GPX route checker",
 	"page_description": "Live road closures on Mallorca's road-cycling network. Upload a GPX file or paste a Komoot or Strava route URL to see if your ride is affected. Free, updated every few hours.",
+	"share_meta_title": "Route check · Mallorca Cycling Road Status",
+	"share_meta_description": "Someone shared a cycling route with you. Open it to see if it crosses any live road closure in Mallorca.",
 	"home_heading": "Mallorca Cycling",
 	"home_heading_status": "Road Status",
 	"home_no_closures": "No active road closures",

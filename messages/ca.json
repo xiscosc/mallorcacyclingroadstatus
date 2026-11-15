@@ -2,6 +2,8 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"page_title": "Mallorca Cycling Road Status · Talls de carretera en directe i comprovador de rutes GPX",
 	"page_description": "Talls de carretera en directe a la xarxa de carreteres ciclistes de Mallorca. Puja un fitxer GPX o enganxa un URL de ruta de Komoot o Strava per veure si la teva ruta està afectada. Gratuït, actualitzat cada poques hores.",
+	"share_meta_title": "Comprovació de ruta · Mallorca Cycling Road Status",
+	"share_meta_description": "T'han compartit una ruta en bici. Obre-la per veure si passa per algun tall de carretera actiu a Mallorca.",
 	"home_heading": "Mallorca Cycling",
 	"home_heading_status": "Estat de les carreteres",
 	"home_no_closures": "No hi ha talls de carretera actius",

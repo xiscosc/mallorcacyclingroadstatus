@@ -8,16 +8,18 @@ const route: [number, number][] = Array.from({ length: 4000 }, (_, i) => [
 	39.7 + 0.01 * Math.sin(i / 50)
 ]);
 
-// Round-trips to ~1 m.
+// Round-trips to ~10 m (half a 1e-4 step).
 const back = decodeRoute(encodeRoute(route))!;
 assert.equal(back.length, route.length);
 back.forEach(([lng, lat], i) => {
-	assert.ok(Math.abs(lng - route[i][0]) < 1e-5 && Math.abs(lat - route[i][1]) < 1e-5);
+	assert.ok(
+		Math.abs(lng - route[i][0]) <= 5e-5 + 1e-9 && Math.abs(lat - route[i][1]) <= 5e-5 + 1e-9
+	);
 });
 
 // URL-safe, compact, and read back with name and date.
 const params = shareParams({ name: 'Test', coordinates: route }, '2026-11-14');
-assert.match(params.get('r')!, /^[A-Za-z0-9_-]+$/);
+assert.match(params.get('t')!, /^[A-Za-z0-9_-]+$/);
 assert.ok(params.toString().length < 4000, `params are ${params.toString().length} chars`);
 const shared = readShare(params)!;
 assert.equal(shared.name, 'Test');
@@ -40,8 +42,8 @@ assert.ok(dense.length >= 43);
 assert.deepEqual(dense.at(-1), [2.61, 39.7]);
 
 // Malformed params are rejected.
-assert.equal(readShare(new URLSearchParams('r=%21%21')), null);
+assert.equal(readShare(new URLSearchParams('t=%21%21')), null);
 assert.equal(readShare(new URLSearchParams('')), null);
-assert.equal(readShare(new URLSearchParams(`r=${encodeRoute(route)}&d=bad`))?.date, '');
+assert.equal(readShare(new URLSearchParams(`t=${encodeRoute(route)}&d=bad`))?.date, '');
 
 console.log(`share.check ok (4000 points → ${simple.length}, ${params.toString().length} chars)`);
