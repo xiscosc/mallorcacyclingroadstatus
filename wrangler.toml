@@ -17,6 +17,11 @@ crons = ["0 */6 * * *"]
 binding = "INCIDENTS"
 bucket_name = "mallorca-cycling-incidents"
 
+# Shared routes; KV deletes each one 3 days after it's saved (see src/lib/server/shares.ts).
+[[kv_namespaces]]
+binding = "SHARES"
+id = "e07f806ee0da460386acdc889b5285e3"
+
 # Workers AI condenses incident notes in the cron (results are cached in R2).
 [ai]
 binding = "AI"

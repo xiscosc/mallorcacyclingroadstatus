@@ -31,9 +31,6 @@
 	// Strip the locale prefix so we can re-localize for each alternate.
 	const basePath = $derived(deLocalizeUrl(`${SITE_ORIGIN}${page.url.pathname}`).pathname);
 	const canonical = $derived(localizeUrl(`${SITE_ORIGIN}${basePath}`, { locale }).href);
-	// A shared route keeps its query in og:url: Facebook/Instagram re-scrape og:url, and the bare
-	// page would give them the landing preview instead of the share one.
-	const ogUrl = $derived(page.route.id === '/share' ? `${canonical}${page.url.search}` : canonical);
 	const alternates = $derived(
 		locales.map((l) => ({
 			locale: l,
@@ -113,7 +110,7 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content={SITE_NAME} />
 	<meta property="og:locale" content={ogLocale} />
-	<meta property="og:url" content={ogUrl} />
+	<meta property="og:url" content={canonical} />
 	<meta property="og:image" content={OG_IMAGE.url} />
 	<meta property="og:image:type" content="image/jpeg" />
 	<meta property="og:image:width" content={OG_IMAGE.width} />
@@ -121,7 +118,7 @@
 	<meta property="og:image:alt" content={SITE_NAME} />
 
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:url" content={ogUrl} />
+	<meta name="twitter:url" content={canonical} />
 	<meta name="twitter:image" content={OG_IMAGE.url} />
 	<meta name="twitter:image:alt" content={SITE_NAME} />
 

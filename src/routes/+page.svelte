@@ -23,7 +23,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { readShare } from '$lib/share';
+	import type { StoredShare } from '$lib/share';
 	import { m } from '$lib/paraglide/messages';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -33,7 +33,8 @@
 	import Icon from '@iconify/svelte';
 	import type { PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	// `shared` comes from `/share/[id]`: the saved route, or null once it has expired.
+	let { data }: { data: PageData & { shared?: StoredShare | null } } = $props();
 
 	const incidents = $derived.by(() => {
 		const now = Date.now();
@@ -45,7 +46,7 @@
 
 	// A share link carries the route in its params: check it against today's incidents.
 	onMount(() => {
-		if (isShare) checker.loadShared(readShare(page.url.searchParams));
+		if (isShare) checker.loadShared(data.shared ?? null);
 	});
 
 	// Framed to show the whole island on both phone and desktop aspect ratios.
@@ -78,7 +79,7 @@
 					: CUTS_COLOR;
 
 	// Every shared route gets the same "route check" preview; the landing keeps the generic one.
-	const isShare = $derived(page.route.id === '/share');
+	const isShare = $derived(page.route.id === '/share/[id]');
 	const pageTitle = $derived(isShare ? m.share_meta_title() : m.page_title());
 	const pageDescription = $derived(isShare ? m.share_meta_description() : m.page_description());
 
@@ -186,7 +187,7 @@
 		</div>
 	</section>
 
-	<RouteCheckBanner {checker} notes={data.notes} />
+	<RouteCheckBanner {checker} notes={data.notes} turnstileSiteKey={data.turnstileSiteKey} />
 
 	<Card
 		class="relative h-[60dvh] overflow-hidden p-0 shadow-lg ring-1 ring-border/70 sm:h-auto sm:min-h-[400px] sm:flex-1"
@@ -216,7 +217,7 @@
 					{m.legend_road_bus_only()}
 				</span>
 			{/if}
-			{#if checker.track}
+			{#if checker.track && !checker.routeHidden}
 				<span class="flex items-center gap-1.5">
 					<span class="size-2 rounded-full bg-blue-500"></span>
 					{m.legend_your_route()}
@@ -224,7 +225,7 @@
 			{/if}
 		</div>
 		<Map center={[2.9, 39.62]} zoom={initialZoom}>
-			{#if checker.track}
+			{#if checker.track && !checker.routeHidden}
 				<MapRoute coordinates={checker.track.coordinates} color="#3b82f6" width={5} opacity={0.9} />
 			{/if}
 			{#each mapIncidents as incident (incident.id)}

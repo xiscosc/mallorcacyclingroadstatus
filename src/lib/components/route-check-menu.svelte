@@ -14,6 +14,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { cn } from '$lib/utils.js';
+	import { waitForTurnstile } from '$lib/turnstile';
 	import PoweredByStrava from '$lib/components/powered-by-strava.svelte';
 	import Icon from '@iconify/svelte';
 	import Upload from '@lucide/svelte/icons/upload';
@@ -100,18 +101,6 @@
 
 	function fmtMeters(meters: number): string {
 		return `${Math.round(meters)} m`;
-	}
-
-	function waitForTurnstile(): Promise<TurnstileWidget> {
-		return new Promise((resolve) => {
-			if (window.turnstile) return resolve(window.turnstile);
-			const iv = setInterval(() => {
-				if (window.turnstile) {
-					clearInterval(iv);
-					resolve(window.turnstile);
-				}
-			}, 50);
-		});
 	}
 
 	$effect(() => {

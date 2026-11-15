@@ -1,101 +1,81 @@
 /**
- * Share links carry the whole route in the URL (nothing is stored server-side):
- * `/share?t=<route>&d=<yyyy-MM-dd>&n=<name>`. The route is simplified, then written as
- * zigzag deltas at precision 4 (~10 m), like a Google encoded polyline. Deflating it on top only
- * saved ~6% on real routes (the deltas are already dense), so the length comes from precision.
+ * Shared routes are saved in KV for 3 days (`$lib/server/shares`) and open at `/share/<id>`.
  */
 
 type LngLat = [number, number];
 
-// Letters and digits only: WhatsApp ends a link at its first `-`, so base64url's `-`/`_` cut
-// shared routes short. Each value is written in base 31, little-endian: the first 31 symbols
-// end a value, the other 31 mark a digit with more to come (polyline's continuation bit).
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-const BASE = 31;
+/** What a share saves. */
+export type StoredShare = {
+	/** The route, simplified to `SIMPLIFY_M`. */
+	coordinates: LngLat[];
+	name?: string;
+	/** Ride date, `yyyy-MM-dd`. */
+	date?: string;
+	/** Set when the route came from Strava: the share page checks it but doesn't draw it. */
+	strava?: { routeId: string };
+};
 
-/** Simplification tolerance: plus ~7 m of rounding, still inside the route checker's 25 m. */
+/** Simplification tolerance: well inside the route checker's 25 m. */
 const SIMPLIFY_M = 10;
-const PRECISION = 1e4;
 /** Shared routes are refilled to this spacing before checking (see `densify`). */
 export const DENSIFY_M = 20;
-/** Upper bound on decoded points, so a crafted URL can't make the server or client grind. */
-const MAX_POINTS = 5000;
+/** A long, twisty ride simplifies to a few thousand points; this leaves room to spare. */
+const MAX_POINTS = 20_000;
 const MAX_NAME = 80;
 
-export type SharedRoute = { name?: string; coordinates: LngLat[]; date: string };
+/** ~1 m: more digits only make the saved JSON bigger. */
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
 
-export function shareParams(route: { name?: string; coordinates: LngLat[] }, date: string) {
-	const params = new URLSearchParams({ t: encodeRoute(simplify(route.coordinates, SIMPLIFY_M)) });
-	if (date) params.set('d', date);
-	// Last: a free-text name may hold characters link detectors stop at.
+export function toStoredShare(
+	route: { name?: string; coordinates: LngLat[] },
+	date: string,
+	stravaRouteId: string | null
+): StoredShare {
 	const name = route.name?.trim().slice(0, MAX_NAME);
-	if (name) params.set('n', name);
-	return params;
-}
-
-/** Reads a share link's params; null when there is no route or it is malformed. */
-export function readShare(params: URLSearchParams): SharedRoute | null {
-	const t = params.get('t');
-	const coordinates = t ? decodeRoute(t) : null;
-	if (!coordinates || coordinates.length < 2) return null;
-	const date = params.get('d') ?? '';
 	return {
-		name: params.get('n')?.trim().slice(0, MAX_NAME) || undefined,
-		coordinates,
-		date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
+		coordinates: simplify(route.coordinates, SIMPLIFY_M).map(([lng, lat]) => [
+			round(lng),
+			round(lat)
+		]),
+		...(name && { name }),
+		...(date && { date }),
+		...(stravaRouteId && { strava: { routeId: stravaRouteId } })
 	};
 }
 
-export function encodeRoute(coords: LngLat[]): string {
-	let out = '';
-	let prevLat = 0;
-	let prevLng = 0;
-	for (const [lng, lat] of coords) {
-		const la = Math.round(lat * PRECISION);
-		const lo = Math.round(lng * PRECISION);
-		out += encodeValue(la - prevLat) + encodeValue(lo - prevLng);
-		prevLat = la;
-		prevLng = lo;
-	}
-	return out;
-}
-
-function encodeValue(n: number): string {
-	let v = n < 0 ? -2 * n - 1 : 2 * n;
-	let s = '';
-	while (v >= BASE) {
-		s += ALPHABET[BASE + (v % BASE)];
-		v = Math.floor(v / BASE);
-	}
-	return s + ALPHABET[v];
-}
-
-export function decodeRoute(str: string): LngLat[] | null {
-	const coords: LngLat[] = [];
-	let i = 0;
-	let lat = 0;
-	let lng = 0;
-	const next = (): number | null => {
-		let result = 0;
-		// Six digits cover any delta on Earth at precision 4 (31^6 > 2 × 3.6M).
-		for (let mul = 1; mul <= BASE ** 5; mul *= BASE) {
-			const b = i < str.length ? ALPHABET.indexOf(str[i++]) : -1;
-			if (b < 0) return null;
-			result += (b % BASE) * mul;
-			if (b < BASE) return result % 2 ? -(result + 1) / 2 : result / 2;
-		}
+/** Checks a share posted by a client before it's saved; null when any field is off. */
+export function parseStoredShare(value: unknown): StoredShare | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const { coordinates, name, date, strava } = value as Record<string, unknown>;
+	if (
+		!Array.isArray(coordinates) ||
+		coordinates.length < 2 ||
+		coordinates.length > MAX_POINTS ||
+		!coordinates.every(isLngLat)
+	)
 		return null;
+	if (name !== undefined && (typeof name !== 'string' || name.length > MAX_NAME)) return null;
+	if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)))
+		return null;
+	const routeId = (strava as { routeId?: unknown } | null | undefined)?.routeId;
+	// Strava ids are digits (see `parseStravaUrl`), and this one ends up in a strava.com link.
+	if (strava !== undefined && (typeof routeId !== 'string' || !/^\d+$/.test(routeId))) return null;
+	// Rebuilt field by field, so nothing else the client sent gets saved.
+	return {
+		coordinates,
+		...(name !== undefined && { name }),
+		...(date !== undefined && { date }),
+		...(typeof routeId === 'string' && { strava: { routeId } })
 	};
-	while (i < str.length) {
-		const dLat = next();
-		const dLng = next();
-		if (dLat === null || dLng === null || coords.length >= MAX_POINTS) return null;
-		lat += dLat;
-		lng += dLng;
-		coords.push([lng / PRECISION, lat / PRECISION]);
-	}
-	return coords;
 }
+
+const isLngLat = (p: unknown): p is LngLat =>
+	Array.isArray(p) &&
+	p.length === 2 &&
+	typeof p[0] === 'number' &&
+	typeof p[1] === 'number' &&
+	Math.abs(p[0]) <= 180 &&
+	Math.abs(p[1]) <= 90;
 
 /** Local metres around Mallorca: plenty accurate at island scale. */
 const toXY = ([lng, lat]: LngLat): LngLat => [

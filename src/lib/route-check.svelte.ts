@@ -1,6 +1,6 @@
 import { deserialize } from '$app/forms';
 import { parseGpx, findAffectedIncidents, type ParsedGpx } from './gpx';
-import { densify, DENSIFY_M, type SharedRoute } from './share';
+import { densify, DENSIFY_M, type StoredShare } from './share';
 import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
 import type { Incident } from '$lib/incidents';
@@ -23,6 +23,8 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	let busOnly = $state<Incident[] | null>(null);
 	/** Set when the checked route came from Strava, so the UI can link back to it. */
 	let stravaRouteId = $state<string | null>(null);
+	/** A Strava route opened from someone's share: checked, but not drawn (Strava API terms). */
+	let routeHidden = $state(false);
 	let error = $state<string | null>(null);
 	let isProcessing = $state(false);
 	/** `yyyy-MM-dd` the rider picked; empty means any day. Filters the banner and the map. */
@@ -62,6 +64,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
+		routeHidden = false;
 		rideDate = '';
 		isProcessing = true;
 		try {
@@ -80,6 +83,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
+		routeHidden = false;
 		rideDate = '';
 		isProcessing = true;
 		try {
@@ -112,6 +116,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
+		routeHidden = false;
 		rideDate = '';
 		isProcessing = true;
 		try {
@@ -125,13 +130,14 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		}
 	}
 
-	/** A route from a share link; `null` when the link's params are malformed. */
-	async function loadShared(shared: SharedRoute | null): Promise<void> {
+	/** A route from a share link; `null` when the share has expired or never existed. */
+	async function loadShared(shared: StoredShare | null): Promise<void> {
 		error = null;
 		track = null;
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
+		routeHidden = false;
 		rideDate = '';
 		if (!shared) {
 			error = m.error_invalid_share_link();
@@ -139,10 +145,12 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		}
 		isProcessing = true;
 		try {
-			// Share links carry a simplified route: refill it so the point-based check can't skip a closure.
+			// Shares hold a simplified route: refill it so the point-based check can't skip a closure.
 			const coordinates = densify(shared.coordinates, DENSIFY_M);
 			await checkTrack({ name: shared.name, coordinates });
-			rideDate = shared.date;
+			rideDate = shared.date ?? '';
+			stravaRouteId = shared.strava?.routeId ?? null;
+			routeHidden = !!shared.strava;
 		} catch (err) {
 			error = err instanceof Error ? err.message : m.error_invalid_share_link();
 		} finally {
@@ -158,6 +166,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 			affected = null;
 			busOnly = null;
 			stravaRouteId = null;
+			routeHidden = false;
 			rideDate = '';
 			return;
 		}
@@ -169,6 +178,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
+		routeHidden = false;
 		rideDate = '';
 		error = null;
 	}
@@ -188,6 +198,9 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		},
 		get stravaRouteId() {
 			return stravaRouteId;
+		},
+		get routeHidden() {
+			return routeHidden;
 		},
 		get isProcessing() {
 			return isProcessing;

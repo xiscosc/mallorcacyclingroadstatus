@@ -13,9 +13,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
-	import { shareParams } from '$lib/share';
+	import ShareDialog from '$lib/components/share-dialog.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import { tick } from 'svelte';
@@ -25,10 +23,12 @@
 
 	let {
 		checker,
-		notes
+		notes,
+		turnstileSiteKey
 	}: {
 		checker: RouteChecker;
 		notes: Record<string, Note>;
+		turnstileSiteKey: string;
 	} = $props();
 
 	const VISIBLE_EVENTS = 3;
@@ -110,17 +110,7 @@
 
 	// The OS share sheet only: browsers without it (e.g. desktop Firefox) don't get the button.
 	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
-	async function share() {
-		if (!checker.track) return;
-		const title = checker.track.name ?? m.banner_route_unnamed();
-		const text = `${title}: ${statusText}`;
-		// Strava's API terms forbid showing one athlete's route to others, so those links point back to Strava.
-		const url = checker.stravaRouteId
-			? `https://www.strava.com/routes/${checker.stravaRouteId}`
-			: `${page.url.origin}${resolve('/share')}?${shareParams(checker.track, checker.rideDate)}`;
-		// Rejects with AbortError when the user closes the share sheet: nothing to do.
-		await navigator.share({ title, text, url }).catch(() => {});
-	}
+	let shareOpen = $state(false);
 
 	const visibleGroups = $derived(expanded ? groups : groups.slice(0, VISIBLE_EVENTS));
 
@@ -183,6 +173,9 @@
 		</Alert.Title>
 		<Alert.Description class="flex flex-wrap items-center gap-x-2 pr-8">
 			<span class="opacity-80">{checker.track.name ?? m.banner_route_unnamed()}</span>
+			{#if checker.routeHidden}
+				<span class="basis-full text-xs opacity-80">{m.share_strava_disclaimer()}</span>
+			{/if}
 			{#if checker.stravaRouteId}
 				<!-- Strava's guidelines require a link back to the source, with this exact (untranslated) text. -->
 				<a
@@ -196,7 +189,12 @@
 				</a>
 			{/if}
 			{#if canShare}
-				<Button variant="outline" size="xs" onclick={share} class="text-foreground">
+				<Button
+					variant="outline"
+					size="xs"
+					onclick={() => (shareOpen = true)}
+					class="text-foreground"
+				>
 					<Share2 />
 					{m.share_button()}
 				</Button>
@@ -345,4 +343,13 @@
 			<X class="size-3.5" />
 		</button>
 	</Alert.Root>
+{/if}
+
+{#if canShare}
+	<ShareDialog
+		bind:open={shareOpen}
+		{checker}
+		text="{checker.track?.name ?? m.banner_route_unnamed()}: {statusText}"
+		{turnstileSiteKey}
+	/>
 {/if}
