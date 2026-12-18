@@ -1,4 +1,5 @@
 import type { Locale } from '$lib/paraglide/runtime';
+import { DateTime } from 'luxon';
 
 export enum IncidentType {
 	Sports = 'Sports',
@@ -98,4 +99,21 @@ export function isMallorcaRunsUrl(url: string | undefined): boolean {
 	} catch {
 		return false;
 	}
+}
+
+/** Whether an incident is over by `now` (epoch ms); one with no end date never is. */
+export const hasEnded = (inc: Incident, now = Date.now()) =>
+	!!inc.endDate && inc.endDate.getTime() < now;
+
+/**
+ * Whether an incident affects riders on `date` (`yyyy-MM-dd`, Madrid). Weekday-only closures
+ * skip weekends; public holidays aren't known, so those still count.
+ */
+export function isActiveOn(inc: Incident, date: string): boolean {
+	const day = DateTime.fromISO(date, { zone: 'Europe/Madrid' });
+	if (inc.onlyClosedOnWeekDays && day.weekday > 5) return false;
+	return (
+		(!inc.startDate || inc.startDate <= day.endOf('day').toJSDate()) &&
+		(!inc.endDate || inc.endDate >= day.startOf('day').toJSDate())
+	);
 }

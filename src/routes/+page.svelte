@@ -4,8 +4,12 @@
 	import IslandLinks from '$lib/components/island-links.svelte';
 	import CookieConsent from '$lib/components/cookie-consent.svelte';
 	import { createRouteChecker } from '$lib/route-check.svelte';
+	import { hasEnded } from '$lib/incidents';
 	import RouteCheckMenu from '$lib/components/route-check-menu.svelte';
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
+	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
+	import TodayWeather from '$lib/components/today-weather.svelte';
+	import FamousRoutes from '$lib/components/famous-routes.svelte';
 	import { DateTime } from 'luxon';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$app/paths';
@@ -20,16 +24,17 @@
 	// `shared` comes from `/share/[id]`: the saved route, or null once it has expired.
 	let { data }: { data: PageData & { shared?: StoredShare | null } } = $props();
 
-	const incidents = $derived.by(() => {
-		const now = Date.now();
-		return data.incidents.filter((i) => !i.endDate || i.endDate.getTime() >= now);
-	});
+	const incidents = $derived(data.incidents.filter((i) => !hasEnded(i)));
 
 	const checker = createRouteChecker(() => incidents);
+	let altitudeOpen = $state(true);
 
 	// A share link carries the route in its params: check it against today's incidents.
+	// `?route=<slug>` (from a famous route's page) opens that route.
 	onMount(() => {
 		if (isShare) checker.loadShared(data.shared ?? null);
+		else if (page.url.searchParams.get('route'))
+			checker.loadFamous(page.url.searchParams.get('route')!);
 	});
 
 	const fmtUpdatedAt = (iso: string) =>
@@ -66,8 +71,17 @@
 				stravaToken={data.stravaToken}
 				stravaAthleteId={data.stravaAthleteId}
 			/>
-			<RouteCheckBanner {checker} notes={data.notes} turnstileSiteKey={data.turnstileSiteKey} />
+			{#if !checker.track && !checker.isProcessing && !isShare}
+				<FamousRoutes {checker} {incidents} />
+			{/if}
+			<RouteCheckBanner
+				{checker}
+				notes={data.notes}
+				turnstileSiteKey={data.turnstileSiteKey}
+				bind:altitudeOpen
+			/>
 			<div class="mt-auto">
+				<TodayWeather weather={data.todayWeather} pick={data.todayPick} />
 				<IslandLinks />
 				<footer class="flex flex-col gap-2 border-t pt-3 text-[11px] text-muted-foreground">
 					<div class="flex flex-wrap items-center justify-between gap-1">
@@ -101,10 +115,16 @@
 		</div>
 	</aside>
 
-	<div
-		class="relative h-[clamp(21rem,calc(100svh-24rem),34rem)] min-w-0 shrink-0 md:h-auto md:flex-1"
-	>
-		<CyclingMap {checker} {incidents} notes={data.notes} />
-		<CookieConsent />
+	<div class="relative min-w-0 shrink-0 md:flex md:flex-1 md:flex-col">
+		<div class="relative h-[clamp(21rem,calc(100svh-24rem),34rem)] md:h-auto md:flex-1">
+			<CyclingMap {checker} {incidents} notes={data.notes} />
+			<CookieConsent />
+		</div>
+		<AltitudeVisualizer
+			{checker}
+			notes={data.notes}
+			bind:open={altitudeOpen}
+			class="rounded-none md:absolute md:right-16 md:bottom-5 md:left-5 md:z-10 md:rounded-[10px]"
+		/>
 	</div>
 </main>

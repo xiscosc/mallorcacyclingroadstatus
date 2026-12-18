@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { regionName, regionDescription } from '$lib/regions';
 	import { resolve } from '$app/paths';
 	import { analytics, resetCookieChoice } from '$lib/analytics/client.svelte';
 	import * as Accordion from '$lib/components/ui/accordion';
@@ -21,29 +22,6 @@
 		{ id: 'privacy', title: m.support_privacy_heading }
 	];
 	const totalRoads = CYCLING_ROADS.length;
-
-	const REGION_NAME: Record<string, () => string> = {
-		'tramuntana-core': m.region_tramuntana_core,
-		'tramuntana-south-west': m.region_tramuntana_south_west,
-		'tramuntana-raiguer': m.region_tramuntana_raiguer,
-		'formentor-north': m.region_formentor_north,
-		'north-coast-feeders': m.region_north_coast,
-		'pla-central': m.region_pla,
-		llevant: m.region_llevant,
-		'migjorn-southeast': m.region_migjorn,
-		'south-migjorn': m.region_south
-	};
-	const REGION_DESCRIPTION: Record<string, () => string> = {
-		'tramuntana-core': m.region_tramuntana_core_description,
-		'tramuntana-south-west': m.region_tramuntana_south_west_description,
-		'tramuntana-raiguer': m.region_tramuntana_raiguer_description,
-		'formentor-north': m.region_formentor_north_description,
-		'north-coast-feeders': m.region_north_coast_description,
-		'pla-central': m.region_pla_description,
-		llevant: m.region_llevant_description,
-		'migjorn-southeast': m.region_migjorn_description,
-		'south-migjorn': m.region_south_description
-	};
 </script>
 
 <svelte:head>
@@ -120,6 +98,26 @@
 						{m.support_about_paragraph_1_rest()}
 					</p>
 					<p>{m.support_about_paragraph_2()}</p>
+					<p>
+						{m.support_about_credits_intro()}
+						<a
+							href="https://www.met.no/en"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="underline underline-offset-2 hover:text-foreground">MET Norway</a
+						>
+						{m.support_about_credits_outro()}
+					</p>
+					<p>
+						{m.routes_data_credit()}
+						<a
+							href="https://www.openstreetmap.org/copyright"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="underline underline-offset-2 hover:text-foreground"
+							>openstreetmap.org/copyright</a
+						>
+					</p>
 				</div>
 			</section>
 
@@ -141,9 +139,7 @@
 						<Accordion.Item value={region.id}>
 							<Accordion.Trigger>
 								<span class="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-									<span class="font-medium text-foreground"
-										>{REGION_NAME[region.id]?.() ?? region.name}</span
-									>
+									<span class="font-medium text-foreground">{regionName(region)}</span>
 									<span class="shrink-0 text-xs font-normal text-muted-foreground">
 										{m.support_roads_count({ count: region.roads.length })}
 									</span>
@@ -151,7 +147,7 @@
 							</Accordion.Trigger>
 							<Accordion.Content>
 								<p class="mb-3 text-xs text-muted-foreground">
-									{REGION_DESCRIPTION[region.id]?.() ?? region.description}
+									{regionDescription(region)}
 								</p>
 								<div class="flex flex-wrap gap-1.5">
 									{#each region.roads as road (road)}
@@ -200,6 +196,10 @@
 								class="underline underline-offset-2 hover:text-foreground"
 								>{m.support_privacy_strava_link()}</a
 							>.
+						</li>
+						<li>
+							<span class="font-medium text-foreground">{m.support_privacy_weather_strong()}</span>
+							{m.support_privacy_weather_rest()}
 						</li>
 						<li>
 							<span class="font-medium text-foreground">{m.support_privacy_share_strong()}</span>

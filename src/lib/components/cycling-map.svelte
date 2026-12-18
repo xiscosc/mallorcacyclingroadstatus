@@ -8,7 +8,7 @@
 		MarkerTooltip
 	} from '$lib/components/ui/map';
 	import type { Map as MapLibreMap, LngLatBoundsLike } from 'maplibre-gl';
-	import { isBusOnlyClosure } from '$lib/cycling-roads';
+	import { STATUSES, statusFor } from '$lib/incident-status';
 	import type { Incident, IncidentNote as Note } from '$lib/incidents';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import { theme } from '$lib/theme';
@@ -16,10 +16,6 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import IncidentNote from '$lib/components/incident-note.svelte';
 	import { DateTime } from 'luxon';
-	import CircleMinus from '@lucide/svelte/icons/circle-minus';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-	import Lock from '@lucide/svelte/icons/lock';
-	import Bus from '@lucide/svelte/icons/bus';
 	import Route from '@lucide/svelte/icons/route';
 
 	let {
@@ -32,43 +28,9 @@
 		notes: Record<string, Note>;
 	} = $props();
 
-	const statuses = {
-		closed: {
-			color: '#bf342b',
-			icon: CircleMinus,
-			label: m.legend_road_closed,
-			description: m.tooltip_closed
-		},
-		restricted: {
-			color: '#7843ba',
-			icon: Lock,
-			label: m.legend_road_restricted,
-			description: m.tooltip_restricted
-		},
-		cuts: {
-			color: '#b65309',
-			icon: TriangleAlert,
-			label: m.legend_road_cuts,
-			description: m.tooltip_traffic_cuts
-		},
-		bus: {
-			color: '#23754c',
-			icon: Bus,
-			label: m.legend_road_bus_only,
-			description: m.tooltip_bus_only
-		}
-	};
-
-	function statusFor(incident: Incident) {
-		if (isBusOnlyClosure(incident)) return statuses.bus;
-		if (incident.isClosed) return statuses.closed;
-		if (incident.isRestricted) return statuses.restricted;
-		return statuses.cuts;
-	}
-
 	const visible = $derived(incidents.filter(checker.onRideDate));
 	const legend = $derived(
-		Object.values(statuses).filter((status) => visible.some((i) => statusFor(i) === status))
+		Object.values(STATUSES).filter((status) => visible.some((i) => statusFor(i) === status))
 	);
 	const route = $derived(checker.routeHidden ? null : checker.track);
 	const routeColor = $derived($theme === 'dark' ? '#88dfb1' : '#176b44');
@@ -104,6 +66,58 @@
 			zoom.unsubscribe();
 		};
 	});
+
+	// Frame a newly loaded route; the altitude panel covers the bottom of the map on desktop.
+	$effect(() => {
+		const instance = map;
+		const coords = route?.coordinates;
+		if (!instance || !coords?.length) return;
+		let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+		for (const [x, y] of coords) {
+			[minX, minY] = [Math.min(minX, x), Math.min(minY, y)];
+			[maxX, maxY] = [Math.max(maxX, x), Math.max(maxY, y)];
+		}
+		const wide = window.matchMedia('(min-width: 48rem)').matches;
+		const bottom = wide && checker.profile ? 260 : 40;
+		instance.fitBounds(
+			[
+				[minX, minY],
+				[maxX, maxY]
+			],
+			{ padding: { top: 72, bottom, left: 32, right: 32 }, duration: 600, maxZoom: 13 }
+		);
+	});
+
+	// Hovering the route on the map moves the altitude chart's cursor (and back, via the marker).
+	$effect(() => {
+		const instance = map;
+		const coords = route?.coordinates;
+		if (!instance || !coords?.length || !checker.profile) return;
+		let fromMap = false;
+		const move = instance.on('mousemove', (event) => {
+			const { lng, lat } = event.lngLat;
+			const kx = Math.cos((lat * Math.PI) / 180);
+			let best = 0;
+			let bestD = Infinity;
+			for (let i = 0; i < coords.length; i++) {
+				const d = ((coords[i][0] - lng) * kx) ** 2 + (coords[i][1] - lat) ** 2;
+				if (d < bestD) [best, bestD] = [i, d];
+			}
+			const px = instance.project(coords[best]);
+			if (Math.hypot(px.x - event.point.x, px.y - event.point.y) <= 14) {
+				fromMap = true;
+				checker.hoverIndex = best;
+			} else if (fromMap) {
+				fromMap = false;
+				checker.hoverIndex = null;
+			}
+		});
+		return () => move.unsubscribe();
+	});
+
+	const hoverPoint = $derived(
+		route && checker.hoverIndex !== null ? route.coordinates[checker.hoverIndex] : null
+	);
 
 	// Each style update can fire styledata again, so only change values that differ.
 	function styleMap() {
@@ -211,5 +225,15 @@
 			</MapMarker>
 		{/if}
 	{/each}
+	{#if hoverPoint}
+		<MapMarker longitude={hoverPoint[0]} latitude={hoverPoint[1]}>
+			<MarkerContent>
+				<span
+					class="block size-4 rounded-full border-[3px] border-white shadow-md"
+					style:background-color={routeColor}
+				></span>
+			</MarkerContent>
+		</MapMarker>
+	{/if}
 	<MapControls showFullscreen class="md:right-5" />
 </Map>

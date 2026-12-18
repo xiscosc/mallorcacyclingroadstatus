@@ -1,7 +1,11 @@
+import { heightOrNull, withHeights, type Heights } from '$lib/geo';
+
 export type KomootTour = {
 	name?: string;
 	/** Track points as [lng, lat]. */
 	coordinates: [number, number][];
+	/** Height in metres per point, when Komoot sends `alt`. */
+	elevations?: Heights;
 };
 
 export type KomootContext = {
@@ -44,11 +48,14 @@ export async function fetchKomootTour(
 	if (!coordsRes.ok) throw new Error(`Komoot coordinates fetch failed (${coordsRes.status})`);
 
 	const meta = (await metaRes.json()) as { name?: unknown };
-	const coords = (await coordsRes.json()) as { items?: Array<{ lat: number; lng: number }> };
+	const coords = (await coordsRes.json()) as {
+		items?: Array<{ lat: number; lng: number; alt?: unknown }>;
+	};
 
 	const items = coords.items ?? [];
 	const coordinates: [number, number][] = items.map((p) => [p.lng, p.lat]);
 	if (coordinates.length < 2) throw new Error('Tour has no track points');
+	const elevations = items.map((p) => heightOrNull(p.alt));
 	const name = typeof meta?.name === 'string' ? meta.name : undefined;
-	return { name, coordinates };
+	return { name, coordinates, ...withHeights(elevations) };
 }

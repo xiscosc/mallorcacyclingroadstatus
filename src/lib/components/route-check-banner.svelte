@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
@@ -11,13 +12,14 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
+	import Mountain from '@lucide/svelte/icons/mountain';
+	import RouteWeather from '$lib/components/route-weather.svelte';
+	import RideDatePicker from '$lib/components/ride-date-picker.svelte';
 	import ShareDialog from '$lib/components/share-dialog.svelte';
 	import { page } from '$app/state';
-	import { Input } from '$lib/components/ui/input';
+	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
-	import { tick } from 'svelte';
 	import PoweredByStrava from '$lib/components/powered-by-strava.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { isMallorcaRunsUrl, type Incident, type IncidentNote as Note } from '$lib/incidents';
@@ -26,29 +28,18 @@
 	let {
 		checker,
 		notes,
-		turnstileSiteKey
+		turnstileSiteKey,
+		altitudeOpen = $bindable(true)
 	}: {
 		checker: RouteChecker;
 		notes: Record<string, Note>;
 		turnstileSiteKey: string;
+		/** Whether the altitude panel by the map is open; the banner can reopen it. */
+		altitudeOpen?: boolean;
 	} = $props();
 
 	const VISIBLE_EVENTS = 3;
 	let expanded = $state(false);
-	const today = DateTime.now().setZone('Europe/Madrid').toISODate();
-	let dateInput = $state<HTMLInputElement | null>(null);
-
-	// The input only appears once a date is set: an empty one shows today's date in
-	// Safari without filtering anything. Start from today and open the native picker.
-	async function pickRideDate() {
-		checker.rideDate = today ?? '';
-		await tick();
-		try {
-			dateInput?.showPicker();
-		} catch {
-			dateInput?.focus(); // showPicker is missing or blocked: the field is still there to tap
-		}
-	}
 
 	const affected = $derived((checker.affected ?? []).filter(checker.onRideDate));
 
@@ -118,6 +109,17 @@
 	);
 	let shareOpen = $state(false);
 
+	// A famous route has its own page: share that instead of saving a copy.
+	function share() {
+		const slug = checker.famousSlug;
+		if (!slug) {
+			shareOpen = true;
+			return;
+		}
+		const url = `${page.url.origin}${resolve('/routes/[slug]', { slug })}`;
+		navigator.share({ title: checker.track?.name, text: statusText, url }).catch(() => {});
+	}
+
 	const visibleGroups = $derived(expanded ? groups : groups.slice(0, VISIBLE_EVENTS));
 
 	const uniqueRoadNames = (incidents: { roadName: string }[]) =>
@@ -181,6 +183,28 @@
 			{/if}
 			{statusText}
 		</p>
+		{#if checker.profile}
+			{@const p = checker.profile}
+			<p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+				<span
+					><strong class="text-foreground">{formatOneDecimal(p.distanceM / 1000)}</strong> km</span
+				>
+				<span>↑ <strong class="text-foreground">{formatWhole(p.gainM)}</strong> m</span>
+				<span>
+					{m.altitude_highest()} <strong class="text-foreground">{formatWhole(p.maxM)}</strong> m
+				</span>
+				{#if !altitudeOpen}
+					<button
+						type="button"
+						onclick={() => (altitudeOpen = true)}
+						class="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"
+					>
+						<Mountain class="size-3.5" />
+						{m.altitude_show()}
+					</button>
+				{/if}
+			</p>
+		{/if}
 		<div class="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
 			{#if checker.routeHidden}
 				<span class="basis-full text-xs opacity-80">{m.share_strava_disclaimer()}</span>
@@ -198,57 +222,22 @@
 				</a>
 			{/if}
 			{#if canShare}
-				<Button
-					variant="outline"
-					size="xs"
-					onclick={() => (shareOpen = true)}
-					class="text-foreground"
-				>
+				<Button variant="outline" size="xs" onclick={share} class="text-foreground">
 					<Share2 />
 					{m.share_button()}
 				</Button>
 			{/if}
 		</div>
 
-		{#if anyHits}
-			{#if checker.rideDate}
-				<div class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
-					<label class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-						<CalendarDays class="size-4 shrink-0" />
-						{m.banner_ride_date()}
-						<Input
-							type="date"
-							bind:ref={dateInput}
-							bind:value={checker.rideDate}
-							min={today}
-							required
-							class="min-w-36 flex-1 bg-card"
-						/>
-					</label>
-					<button
-						type="button"
-						onclick={() => (checker.rideDate = '')}
-						aria-label={m.banner_clear_ride_date()}
-						title={m.banner_clear_ride_date()}
-						class="rounded-md p-1 opacity-70 transition-opacity hover:opacity-100"
-					>
-						<X class="size-4" />
-					</button>
-				</div>
-			{:else}
-				<Button
-					variant="outline"
-					onclick={pickRideDate}
-					class="mt-3 h-auto min-h-10 w-full whitespace-normal text-foreground"
-				>
-					<CalendarDays />
-					{m.banner_pick_ride_date()}
-				</Button>
+		{#if !checker.routeHidden || anyHits}
+			<RideDatePicker {checker} class="mt-3" />
+			{#if anyHits}
+				<p class="mt-1.5 text-xs text-muted-foreground">
+					{m.banner_data_disclaimer()}
+				</p>
 			{/if}
-			<p class="mt-1.5 text-xs text-muted-foreground">
-				{m.banner_data_disclaimer()}
-			</p>
 		{/if}
+		<RouteWeather {checker} />
 
 		{#if !ok}
 			<ul class="mt-3 flex flex-col divide-y rounded-md border bg-background/70 text-foreground">

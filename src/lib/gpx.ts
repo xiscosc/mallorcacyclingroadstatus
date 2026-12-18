@@ -1,4 +1,5 @@
 import { gpx as gpxToGeoJson } from '@tmcw/togeojson';
+import { heightOrNull, withHeights, type Heights } from './geo';
 import pointToLineDistance from '@turf/point-to-line-distance';
 import { lineString } from '@turf/helpers';
 import type { Feature, LineString } from 'geojson';
@@ -8,6 +9,8 @@ export type ParsedGpx = {
 	name?: string;
 	/** Track points as [lng, lat]. */
 	coordinates: [number, number][];
+	/** Height in metres per track point (same index as `coordinates`), when the source has it. */
+	elevations?: Heights;
 };
 
 type Bbox = [number, number, number, number]; // [minX, minY, maxX, maxY]
@@ -20,19 +23,25 @@ export function parseGpx(text: string): ParsedGpx {
 	}
 	const fc = gpxToGeoJson(doc);
 	const coords: [number, number][] = [];
+	const elevations: Heights = [];
 	let name: string | undefined;
+	// togeojson puts a GPX <ele> in the third coordinate slot.
+	const push = (c: number[]) => {
+		coords.push([c[0], c[1]]);
+		elevations.push(heightOrNull(c[2]));
+	};
 	for (const f of fc.features) {
 		if (!name && typeof f.properties?.name === 'string') name = f.properties.name;
 		const g = f.geometry;
 		if (!g) continue;
 		if (g.type === 'LineString') {
-			for (const c of g.coordinates) coords.push([c[0], c[1]]);
+			for (const c of g.coordinates) push(c);
 		} else if (g.type === 'MultiLineString') {
-			for (const line of g.coordinates) for (const c of line) coords.push([c[0], c[1]]);
+			for (const line of g.coordinates) for (const c of line) push(c);
 		}
 	}
 	if (coords.length < 2) throw new Error('GPX contains no track points');
-	return { name, coordinates: coords };
+	return { name, coordinates: coords, ...withHeights(elevations) };
 }
 
 function bboxOf(coords: [number, number][]): Bbox {
@@ -114,4 +123,38 @@ export async function findAffectedIncidents(
 		}
 	}
 	return affected;
+}
+
+/** A run of consecutive track points, `[from, to]` inclusive. */
+export type TrackSpan = [number, number];
+
+/**
+ * Where on the track an incident sits: the runs of track points within `toleranceMeters` of
+ * its geometry (its anchor point when it has no stretch). Only worth running on incidents
+ * already known to touch the track.
+ */
+export function incidentSpans(
+	track: ParsedGpx,
+	incident: Incident,
+	toleranceMeters = 25
+): TrackSpan[] {
+	const lines = incident.coordinates.filter((line) => line.length >= 2).map((l) => lineString(l));
+	const near = (pt: [number, number]) =>
+		lines.length
+			? lines.some((ls) => pointToLineDistance(pt, ls, { units: 'meters' }) <= toleranceMeters)
+			: !!incident.location && distanceMeters(pt, incident.location) <= toleranceMeters * 4;
+	const spans: TrackSpan[] = [];
+	track.coordinates.forEach((pt, i) => {
+		if (!near(pt)) return;
+		const last = spans[spans.length - 1];
+		if (last && last[1] >= i - 2) last[1] = i;
+		else spans.push([i, i]);
+	});
+	return spans;
+}
+
+/** Straight-line distance in metres, good enough at island scale. */
+function distanceMeters(a: [number, number], b: [number, number]): number {
+	const kx = 111_320 * Math.cos((a[1] * Math.PI) / 180);
+	return Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110_540);
 }

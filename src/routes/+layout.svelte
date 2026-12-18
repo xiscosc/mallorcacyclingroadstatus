@@ -72,7 +72,11 @@
 					'Live Mallorca road closures map',
 					'GPX route upload',
 					'Komoot route URL check',
-					'Strava route check'
+					'Strava route check',
+					'Ride-day weather forecast with wind speed and direction',
+					'Route elevation profile with climbs',
+					'Famous Mallorca cycling routes and climbs status',
+					'Daily where-to-ride pick'
 				],
 				about: {
 					'@type': 'Place',
