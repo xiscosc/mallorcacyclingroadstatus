@@ -1,14 +1,7 @@
 import type { Cookies, Handle, RequestEvent } from '@sveltejs/kit';
 import { PostHog } from 'posthog-node';
 import { POSTHOG_API_ORIGIN } from '$lib/analytics/config';
-import {
-	PARTNERS,
-	PLACEMENTS,
-	RACE_SLUG,
-	STRAVA_OUTCOMES,
-	isOneOf,
-	type ServerEvent
-} from '$lib/analytics/events';
+import { STRAVA_OUTCOMES, isOneOf, type ServerEvent } from '$lib/analytics/events';
 
 /**
  * Server-side PostHog (`posthog-node`, Workers build): events the browser can't send and
@@ -175,12 +168,6 @@ async function logFailure(sending: Promise<void>, event: string): Promise<void> 
 
 function isValid(e: ServerEvent): boolean {
 	switch (e.event) {
-		case 'partner_click':
-			return (
-				isOneOf(PARTNERS, e.partner) &&
-				(e.placement === undefined || isOneOf(PLACEMENTS, e.placement)) &&
-				(e.race === undefined || RACE_SLUG.test(e.race))
-			);
 		case 'strava_connected':
 			return isOneOf(STRAVA_OUTCOMES, e.outcome);
 	}

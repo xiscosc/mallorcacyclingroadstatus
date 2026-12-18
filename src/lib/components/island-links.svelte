@@ -1,24 +1,39 @@
 <script lang="ts">
-	import { partnerHref } from '$lib/analytics/partner-links';
+	import { track } from '$lib/analytics/client.svelte';
+	import type { Partner } from '$lib/analytics/events';
+	import { partnerLink } from '$lib/analytics/partner-links';
 	import { m } from '$lib/paraglide/messages';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 
-	const links = [
+	const links: {
+		name: string;
+		partner: Partner;
+		description: () => string;
+		logo: string;
+		round: boolean;
+	}[] = [
 		{
 			name: 'Catalina Mallorca',
-			href: partnerHref('catalina', 'sidebar'),
+			partner: 'catalina',
 			description: m.island_bike_rental,
 			logo: '/partners/catalina-mallorca.png',
 			round: true
 		},
 		{
 			name: 'mallorcaruns',
-			href: partnerHref('mallorcaruns', 'sidebar'),
+			partner: 'mallorcaruns',
 			description: m.island_running,
 			logo: '/partners/mallorcaruns.svg',
 			round: false
 		}
 	];
+
+	/** Only Mallorca Runs asked for a followed link (for search); Catalina stays nofollow. */
+	const REL: Record<Partner, string> = { catalina: 'nofollow noopener', mallorcaruns: 'noopener' };
+
+	function countClick(partner: Partner) {
+		track({ event: 'partner_click', partner, placement: 'sidebar' });
+	}
 </script>
 
 <section aria-labelledby="island-links">
@@ -29,11 +44,13 @@
 		{m.island_links()}
 	</h2>
 	<div class="grid grid-cols-2 gap-x-3 md:grid-cols-1">
-		{#each links as { name, href, description, logo, round } (href)}
+		{#each links as { name, partner, description, logo, round } (partner)}
 			<a
-				{href}
+				href={partnerLink(partner).href}
 				target="_blank"
-				rel="nofollow noopener"
+				rel={REL[partner]}
+				onclick={() => countClick(partner)}
+				onauxclick={(e) => e.button === 1 && countClick(partner)}
 				class="group flex items-center gap-2 border-t py-3 md:gap-3"
 			>
 				<img

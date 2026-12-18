@@ -1,7 +1,6 @@
 # allow crawling everything by default
 User-agent: *
 Disallow: /auth/
-Disallow: /go/
 Disallow: /api/
 
 Sitemap: https://mallorcacyclingroads.cc/sitemap.xml

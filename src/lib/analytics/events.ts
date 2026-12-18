@@ -32,12 +32,11 @@ export type ClientEvent =
 			affected_count: number;
 	  }
 	| { event: 'route_checked'; source: RouteSource; outcome: 'error'; failure: Failure }
-	| { event: 'ride_date_picked'; source: RouteSource };
+	| { event: 'ride_date_picked'; source: RouteSource }
+	| { event: 'partner_click'; partner: Partner; placement: Placement; race?: string };
 
 /** Sent from the worker. */
-export type ServerEvent =
-	| { event: 'partner_click'; partner: Partner; placement?: Placement; race?: string }
-	| { event: 'strava_connected'; outcome: StravaOutcome };
+export type ServerEvent = { event: 'strava_connected'; outcome: StravaOutcome };
 
 /** Mallorca Runs race slugs, as in `mallorcaruns.com/races/<slug>/`. */
 export const RACE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

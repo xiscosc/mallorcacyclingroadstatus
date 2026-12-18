@@ -1,20 +1,27 @@
-import { RACE_SLUG, type Partner, type Placement } from './events';
+import { RACE_SLUG, type Partner } from './events';
+
+const UTM = { utm_source: 'mallorcacyclingroads.cc', utm_medium: 'referral' };
+
+const HOMES: Record<Partner, string> = {
+	catalina: 'https://www.catalinamallorca.com/',
+	mallorcaruns: 'https://www.mallorcaruns.com/'
+};
 
 /**
- * Same-origin links that count a partner click (`src/routes/go/[...path]/+server.ts`) and
- * then redirect to the partner. Build partner links with these, never by hand.
+ * A partner's page with our UTM tags, linked straight to so search engines see the link
+ * (Mallorca Runs asked for that). Clicks are counted in the browser with a `partner_click`
+ * event. Build partner links with this, never by hand.
+ *
+ * `raceUrl` is a Mallorca Runs race page as stored on the incident; without one this is
+ * the partner's home page.
  */
-export function partnerHref(partner: Partner, placement: Placement): string {
-	return `/go/${partner}?from=${placement}`;
-}
-
-/**
- * The same for a Mallorca Runs race page (`url` as stored on the incident). Falls back to
- * the URL itself when it isn't a race page we can rebuild, so the rider still lands there.
- */
-export function raceHref(url: string, placement: Placement): string {
-	const slug = raceSlugOf(url);
-	return slug ? `/go/mallorcaruns/race/${slug}?from=${placement}` : url;
+export function partnerLink(partner: Partner, raceUrl?: string): { href: string; race?: string } {
+	const race = raceUrl === undefined ? undefined : raceSlugOf(raceUrl);
+	// A race URL we can't rebuild is kept as is, so the rider still lands there.
+	if (raceUrl !== undefined && !race) return { href: raceUrl };
+	const href = new URL(race ? `/races/${race}/` : '/', HOMES[partner]);
+	for (const [name, value] of Object.entries(UTM)) href.searchParams.set(name, value);
+	return { href: href.href, race };
 }
 
 function raceSlugOf(url: string): string | undefined {
