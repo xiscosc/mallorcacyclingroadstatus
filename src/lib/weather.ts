@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { cumulativeDistances, nearestIndex, sampleIndexAt, type Profile } from './elevation';
+import { cumulativeDistances, nearestIndex } from './elevation';
 import type { LngLat } from './geo';
 import type { WeatherSpot } from './weather-spots';
 
@@ -187,57 +187,10 @@ export function compass(deg: number): string {
 	return names[Math.round(deg / 22.5) % 16];
 }
 
-/** A point on a route to forecast: lng/lat plus its height when known. */
-export type WeatherPoint = {
-	lng: number;
-	lat: number;
-	ele?: number;
-	label: { kind: 'start' | 'finish' | 'top' | 'km'; km: number };
-};
-
-/** Points closer than this along the route add nothing at the model's ~9 km resolution. */
-const MIN_GAP_M = 5000;
-const MAX_POINTS = 5;
-/** After start, top and finish, candidates sit at each eighth of the route. */
-const SPLITS = 8;
-
-/**
- * A few spots along a route to forecast: start, highest point, finish, then evenly spaced
- * kilometres, at least 5 km apart and five at most.
- */
-export function samplePoints(coordinates: LngLat[], profile: Profile | null): WeatherPoint[] {
-	if (coordinates.length === 0) return [];
-	const distances = profile?.distances ?? cumulativeDistances(coordinates);
-	const total = distances[distances.length - 1];
-	const ele = (i: number) =>
-		profile
-			? Math.round(profile.samples[sampleIndexAt(profile, distances[i])].elevationM)
-			: undefined;
-	const at = (i: number, kind: WeatherPoint['label']['kind']): WeatherPoint & { m: number } => ({
-		lng: coordinates[i][0],
-		lat: coordinates[i][1],
-		...(profile && { ele: ele(i) }),
-		label: { kind, km: Math.round(distances[i] / 1000) },
-		m: distances[i]
-	});
-	const picked = [at(0, 'start')];
-	const add = (p: WeatherPoint & { m: number }) => {
-		if (picked.length >= MAX_POINTS) return;
-		if (picked.every((q) => Math.abs(q.m - p.m) >= MIN_GAP_M)) picked.push(p);
-	};
-	if (profile) add(at(profile.highestIndex, 'top'));
-	add(at(coordinates.length - 1, 'finish'));
-	for (let k = 1; k < SPLITS; k++) {
-		const target = (total * k) / SPLITS;
-		add(at(nearestIndex(distances, target), 'km'));
-	}
-	return picked.sort((a, b) => a.m - b.m).map(({ m: _m, ...p }) => p);
+/** Where to forecast a route: the point halfway along it. The island is small enough. */
+export function routeWeatherPoint(coordinates: LngLat[]): { lat: number; lng: number } | null {
+	if (coordinates.length === 0) return null;
+	const distances = cumulativeDistances(coordinates);
+	const [lng, lat] = coordinates[nearestIndex(distances, distances[distances.length - 1] / 2)];
+	return { lat, lng };
 }
-
-/** `lat,lon[,ele]` joined by `;`, as `/api/weather?p=` takes them. */
-export const encodePoints = (points: Pick<WeatherPoint, 'lat' | 'lng' | 'ele'>[]) =>
-	points
-		.map((p) =>
-			[p.lat.toFixed(3), p.lng.toFixed(3), ...(p.ele === undefined ? [] : [p.ele])].join(',')
-		)
-		.join(';');

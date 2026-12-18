@@ -5,9 +5,11 @@
  *
  *   bun scripts/build-famous-routes.ts [slug…]
  *
- * Waypoints are approximate (BRouter snaps them to the nearest road); the guard below is what
- * keeps a bad one out: a route must use every road its catalog entry names and none of the
- * roads bikes are banned from. Check the printed roads and distances before committing.
+ * Waypoints are approximate (BRouter snaps them to the nearest road). BRouter reports OSM way
+ * tags such as `highway` and `tunnel` but no road numbers or names, so the guard rejects
+ * motorways (bikes are banned on Ma-1, Ma-13, Ma-19, Ma-20, Ma-30) and long tunnels (the Sóller
+ * tunnel); the roads listed per route come from the catalog. Look at every route on the map
+ * before committing.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { CLIMB_DEFS, FAMOUS_ROUTE_DEFS } from '../src/lib/famous-routes/catalog';
@@ -74,15 +76,17 @@ const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
 	valldemossa: [P.esgleieta, P.valldemossa]
 };
 
-/** Bikes are banned on these (see the header of src/lib/cycling-roads.ts). */
-const BANNED_REFS = ['Ma-1', 'Ma-13', 'Ma-19', 'Ma-20', 'Ma-30'];
-const BANNED_TUNNEL = /t[uú]nel de (s[oó]ller|sa mola)/i;
+const MOTORWAY = new Set(['motorway', 'motorway_link']);
+/** Mountain-road tunnels are short; the Sóller tunnel (banned for bikes) is about 3 km. */
+const MAX_TUNNEL_M = 1000;
 
 type Routed = {
 	coordinates: LngLat[];
 	elevations: number[];
-	refs: Set<string>;
-	names: Set<string>;
+	/** OSM `highway` values along the route. */
+	highways: Set<string>;
+	/** Length of the longest run of stretches tagged `tunnel=yes`, in metres. */
+	longestTunnelM: number;
 };
 
 async function brouter(points: LngLat[]): Promise<Routed> {
@@ -106,32 +110,34 @@ async function brouter(points: LngLat[]): Promise<Routed> {
 }
 
 /**
- * The road numbers and names a route rides, from BRouter's `messages` table: a header row,
- * then one row per stretch whose `WayTags` column holds OSM tags as `key=value` pairs.
+ * Road types and tunnels along a route, from BRouter's `messages` table: a header row, then one
+ * row per stretch with its length (`Distance`, metres) and OSM tags (`WayTags`, `key=value`).
+ * BRouter reports no road numbers or names.
  */
-function roadsUsed([header, ...rows]: string[][]): Pick<Routed, 'refs' | 'names'> {
-	const col = header?.indexOf('WayTags') ?? -1;
-	const refs = new Set<string>();
-	const names = new Set<string>();
+function roadsUsed([header, ...rows]: string[][]): Pick<Routed, 'highways' | 'longestTunnelM'> {
+	const tagsCol = header?.indexOf('WayTags') ?? -1;
+	const distCol = header?.indexOf('Distance') ?? -1;
+	const highways = new Set<string>();
+	let longestTunnelM = 0;
+	let tunnelM = 0;
 	for (const row of rows) {
 		const tags = Object.fromEntries(
-			(row[col] ?? '').split(' ').map((kv) => kv.split('=') as [string, string])
+			(row[tagsCol] ?? '').split(' ').map((kv) => kv.split('=') as [string, string])
 		);
-		if (tags.ref) for (const r of tags.ref.split(';')) refs.add(r.trim());
-		if (tags.name) names.add(tags.name);
-		if (tags.highway === 'motorway' || tags.highway === 'motorway_link') refs.add('<motorway>');
+		if (tags.highway) highways.add(tags.highway);
+		tunnelM = tags.tunnel === 'yes' ? tunnelM + Number(row[distCol] ?? 0) : 0;
+		longestTunnelM = Math.max(longestTunnelM, tunnelM);
 	}
-	return { refs, names };
+	return { highways, longestTunnelM };
 }
 
-function guard(slug: string, routed: Routed, mustUse: readonly string[]): void {
+function guard(slug: string, routed: Routed): void {
 	const problems: string[] = [];
 	if (routed.elevations.some((e) => typeof e !== 'number')) problems.push('missing heights');
 	if (!routed.coordinates.every(inArea)) problems.push('leaves Mallorca');
-	for (const road of mustUse) if (!routed.refs.has(road)) problems.push(`misses ${road}`);
-	for (const ref of routed.refs)
-		if (BANNED_REFS.includes(ref) || ref === '<motorway>') problems.push(`uses banned ${ref}`);
-	for (const name of routed.names) if (BANNED_TUNNEL.test(name)) problems.push(`uses ${name}`);
+	for (const h of routed.highways) if (MOTORWAY.has(h)) problems.push(`uses a ${h}`);
+	if (routed.longestTunnelM >= MAX_TUNNEL_M)
+		problems.push(`goes through a ${Math.round(routed.longestTunnelM)} m tunnel`);
 	if (problems.length) throw new Error(`${slug}: ${problems.join(', ')}`);
 }
 
@@ -147,9 +153,9 @@ function compact(routed: Routed): { coordinates: LngLat[]; elevations: number[] 
 }
 
 /** Routes, checks and writes one route or climb; returns its stats and profile. */
-async function build(slug: string, waypoints: LngLat[], mustUse: readonly string[]) {
+async function build(slug: string, waypoints: LngLat[], roads: readonly string[]) {
 	const routed = await brouter(waypoints);
-	guard(slug, routed, mustUse);
+	guard(slug, routed);
 	const geometry = compact(routed);
 	await writeFile(new URL(`${slug}.json`, OUT), JSON.stringify(geometry) + '\n');
 	const profile = buildProfile(geometry)!;
@@ -157,13 +163,16 @@ async function build(slug: string, waypoints: LngLat[], mustUse: readonly string
 		distanceM: Math.round(profile.distanceM),
 		gainM: Math.round(profile.gainM),
 		maxM: Math.round(profile.maxM),
-		roads: [...routed.refs].filter((r) => r.startsWith('Ma-')).sort()
+		// From the catalog: BRouter doesn't report road numbers.
+		roads: [...roads]
 	};
 	console.log(
 		slug,
 		`${(stats.distanceM / 1000).toFixed(1)} km`,
 		`+${stats.gainM} m`,
-		stats.roads.join(' ')
+		`top ${stats.maxM} m`,
+		[...routed.highways].join(','),
+		`longest tunnel ${Math.round(routed.longestTunnelM)} m`
 	);
 	return { stats, profile };
 }
