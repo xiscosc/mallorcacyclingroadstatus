@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { IncidentNote } from '$lib/incidents';
+	import { isMallorcaRunsUrl, type IncidentNote } from '$lib/incidents';
+	import MallorcaRunsLink from '$lib/components/mallorca-runs-link.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { m } from '$lib/paraglide/messages';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -7,11 +8,12 @@
 	let { note, class: className }: { note: IncidentNote | undefined; class?: string } = $props();
 
 	const summary = $derived(note?.summary?.[getLocale()]);
+	const partner = $derived(isMallorcaRunsUrl(note?.url));
 </script>
 
 {#if note}
 	<div class={['flex flex-col gap-0.5', className]}>
-		{#if note.url}
+		{#if note.url && !partner}
 			<a
 				href={note.url}
 				target="_blank"
@@ -29,6 +31,9 @@
 		{:else if note.text}
 			<!-- No summary (generation failed): show the source's own words, trimmed. -->
 			<p lang="ca" class="line-clamp-3 whitespace-pre-line opacity-80">{note.text}</p>
+		{/if}
+		{#if note.url && partner}
+			<MallorcaRunsLink href={note.url} class="mt-1" />
 		{/if}
 	</div>
 {/if}

@@ -5,6 +5,7 @@ import { affectsRiders, type Incident } from '$lib/incidents';
 import { CYCLING_ROADS } from '$lib/cycling-roads';
 import { invalidateIncidentsCache } from '$lib/server/incidents-store';
 import { groupIncidentNotes } from '$lib/server/incident-notes';
+import { linkPartnerRaces } from '$lib/server/race-links';
 
 export interface CronEnv {
 	INCIDENTS: R2Bucket;
@@ -59,7 +60,8 @@ export async function runCron(env: CronEnv): Promise<CronResult> {
 		return { ok: false, count: 0, providers: report, generatedAt: null };
 	}
 
-	const { incidents, notes } = await groupIncidentNotes(all, env.INCIDENTS, env.AI);
+	const linked = await linkPartnerRaces(all, globalThis.fetch);
+	const { incidents, notes } = await groupIncidentNotes(linked, env.INCIDENTS, env.AI);
 	const generatedAt = new Date().toISOString();
 	await env.INCIDENTS.put(R2_KEY, JSON.stringify({ generatedAt, incidents, notes }), {
 		httpMetadata: { contentType: 'application/json; charset=utf-8' }

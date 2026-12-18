@@ -20,7 +20,8 @@
 	import { tick } from 'svelte';
 	import PoweredByStrava from '$lib/components/powered-by-strava.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import type { Incident, IncidentNote as Note } from '$lib/incidents';
+	import { isMallorcaRunsUrl, type Incident, type IncidentNote as Note } from '$lib/incidents';
+	import MallorcaRunsLink from '$lib/components/mallorca-runs-link.svelte';
 
 	let {
 		checker,
@@ -253,13 +254,14 @@
 			<ul class="mt-3 flex flex-col divide-y rounded-md border bg-background/70 text-foreground">
 				{#each visibleGroups as group (group.key)}
 					{@const summary = group.note?.summary?.[getLocale()]}
+					{@const partner = isMallorcaRunsUrl(group.note?.url)}
 					<li class="flex flex-col gap-1.5 px-3 py-2.5">
 						<div class="flex flex-col items-start gap-1 empty:hidden">
 							<div class="flex min-w-0 flex-col gap-0.5">
 								{#if summary}
 									<p class="font-semibold">{summary}</p>
 								{/if}
-								{#if group.note?.url}
+								{#if group.note?.url && !partner}
 									<a
 										href={group.note.url}
 										target="_blank"
@@ -277,6 +279,9 @@
 									<p lang="ca" class="line-clamp-3 text-xs whitespace-pre-line opacity-80">
 										{group.note.text}
 									</p>
+								{/if}
+								{#if group.note?.url && partner}
+									<MallorcaRunsLink href={group.note.url} class="mt-1" />
 								{/if}
 							</div>
 							{#if group.sameStatus}

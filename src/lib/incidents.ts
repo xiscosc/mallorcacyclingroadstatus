@@ -89,3 +89,13 @@ export type LoadOptions = {
 export function affectsRiders(incident: Incident): boolean {
 	return incident.isClosed || incident.isRestricted || incident.hasTrafficCuts;
 }
+
+/** Whether a note links to our partner Mallorca Runs (set by the cron, see `race-links.ts`). */
+export function isMallorcaRunsUrl(url: string | undefined): boolean {
+	if (!url) return false;
+	try {
+		return /(^|\.)mallorcaruns\.com$/.test(new URL(url).hostname);
+	} catch {
+		return false;
+	}
+}
