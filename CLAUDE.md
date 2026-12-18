@@ -20,7 +20,7 @@ Package manager is **Bun** (`bun.lock`, `.npmrc` enforces `engine-strict=true`).
 
 There is **no test suite** in this repo.
 
-Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in `CONSELL_POINTS_URL`, `CONSELL_LINES_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`. Use Cloudflare Turnstile's always-passing test pair locally.
+Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in `CONSELL_POINTS_URL`, `CONSELL_LINES_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` (and optionally `POSTHOG_KEY`). Use Cloudflare Turnstile's always-passing test pair locally.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in
 - Workers AI binding `AI` (used only by the cron, see incident notes below)
 - Cron `0 */6 * * *` (every 6 hours UTC)
 - Custom domain route `mallorcacyclingroads.cc`
-- `vars.TURNSTILE_SITE_KEY` and `vars.ACCESS_TEAM_DOMAIN`/`ACCESS_CRON_AUD` (public); secrets set via `wrangler secret put`
+- `vars.TURNSTILE_SITE_KEY`, `vars.ACCESS_TEAM_DOMAIN`/`ACCESS_CRON_AUD` and `vars.POSTHOG_KEY` (public); secrets set via `wrangler secret put`
 
 ### Incidents pipeline
 
@@ -77,9 +77,20 @@ Two entry points feed a single reactive checker (`src/lib/route-check.svelte.ts`
 
 A share is saved in the KV namespace `SHARES` and opened at `/share/<id>`. Share opens `share-dialog.svelte`: once Turnstile passes it posts the route to the `?/share` form action, which checks it with `parseStoredShare` (`src/lib/share.ts`) and saves it with `saveShare` (`src/lib/server/shares.ts`) as JSON `{ coordinates, name?, date?, strava?: { routeId } }` under a random 10-char id; KV deletes it after 3 days (`expirationTtl`). The dialog then shows the link and a button that opens the OS share sheet (`navigator.share` needs a fresh tap, so it can't open straight after the request). The Share button is hidden where `navigator.share` is missing and on `/share/[id]` (a shared route isn't re-shared). `src/routes/share/[id]/` renders the landing page with `loadHome` (`src/lib/server/home.ts`) plus `shared` (`null` once expired); the page tells it apart by `page.route.id === '/share/[id]'`, marks it `noindex` and uses the `share_meta_*` title and description. The route is simplified (Douglas–Peucker, 10 m) before saving, so `checker.loadShared` refills it to a point every 20 m (`densify`), since the checker measures from track points. A Strava route is checked on the share page but not drawn (`checker.routeHidden`); the banner says so and links to Strava. The free plan allows 1,000 KV writes a day.
 
+### Analytics (PostHog)
+
+Anonymous usage counts go to a PostHog project on the EU cloud. Everything is off while `POSTHOG_KEY` is unset: the SDK isn't loaded, `/rlx` returns 404 and server capture is skipped (partner links still redirect).
+
+- **Client** (`src/lib/analytics.ts`): `posthog-js` is loaded lazily by `initAnalytics`, called from `+layout.svelte` with `posthogKey`/`country` from `+layout.server.ts`. It runs with `cookieless_mode: 'always'`, `persistence: 'memory'`, `person_profiles: 'never'`, and autocapture, replay, surveys, heatmaps and flags off, so it needs no cookie banner. `locale` and `cf_country` (Cloudflare's `request.cf.country`, since cookieless events get no GeoIP) are super properties. `track()` takes a typed `ClientEvent`: `route_checked` (`source` gpx/komoot/strava/share; `outcome` clear/blocked with `affected_count`, or error with a `failure` code) fired by each loader in `route-check.svelte.ts`, and `ride_date_picked`, fired by the checker's `rideDate` setter (only UI picks go through it) once per route.
+- **Proxy** `src/routes/rlx/[...path]/+server.ts`: same-origin proxy to `eu.i.posthog.com` (`/static`, `/array` → `eu-assets.i.posthog.com`), following PostHog's Cloudflare guide. The path name is dull on purpose so blockers don't catch it. It forwards `CF-Connecting-IP` as `X-Forwarded-For` (PostHog's cookieless visitor hash needs it) and strips cookies.
+- **Server** (`src/lib/server/analytics.ts`): `captureServer` posts `partner_click` and `strava_connected` (ok/denied/failed, from the OAuth callback) to the capture API via `waitUntil`, with a throwaway `distinct_id` and `$process_person_profile: false`.
+- **Partner links** go through `src/routes/go/[...path]/+server.ts`: `/go/catalina`, `/go/mallorcaruns`, `/go/mallorcaruns/race/<slug>`, each with `?from=sidebar|race_tooltip|race_banner`. Destinations are a fixed map (no open redirect). It adds our UTM tags, 302s, and counts the click only on `Sec-Fetch-Mode: navigate`. Build links with `partnerHref` / `raceHref`, never by hand. `/go/` and `/rlx/` are disallowed in `robots.txt` and listed in `NON_LOCALIZED` + `routeStrategies`.
+- All property values come from the fixed lists in `src/lib/analytics.ts`. Never send a route, file or route name, Strava id or anything free-form. Any new event must be added to the support page's privacy section (`support_privacy_analytics_*`).
+- The PostHog project must have **cookieless tracking enabled** (Settings → Web analytics), otherwise it drops every event, and **Discard client IP data** on.
+
 ### Static pages
 
-`src/routes/support/+page.svelte` is the public support / contact page (linked from the homepage footer and required by Strava's API terms). It documents the contact email and the project's data-handling stance: GPX is parsed client-side, Komoot URLs are fetched server-side without persistence, Strava OAuth tokens live only in httpOnly cookies on the user's browser, and shared routes are saved in KV for 3 days, then deleted. Keep that page in sync with any change to how user-supplied data is handled. Cross-route links must use `resolve()` from `$app/paths` (convention only: Oxlint has no Svelte rules, so nothing enforces it).
+`src/routes/support/+page.svelte` is the public support / contact page (linked from the homepage footer and required by Strava's API terms). It documents the contact email and the project's data-handling stance: GPX is parsed client-side, Komoot URLs are fetched server-side without persistence, Strava OAuth tokens live only in httpOnly cookies on the user's browser, shared routes are saved in KV for 3 days, then deleted, and usage is counted anonymously in PostHog EU without cookies. Keep that page in sync with any change to how user-supplied data is handled. Cross-route links must use `resolve()` from `$app/paths` (convention only: Oxlint has no Svelte rules, so nothing enforces it).
 
 ### Internationalization (Paraglide)
 

@@ -5,12 +5,32 @@ import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
 import type { Incident } from '$lib/incidents';
 import { m } from '$lib/paraglide/messages';
+import { track as trackEvent, type Failure, type RouteSource } from '$lib/analytics';
 import { DateTime } from 'luxon';
 
 // Mallorca (incl. Cabrera) padded by ~100 km: loose on purpose, it only rejects routes elsewhere.
 const AREA = { west: 1.09, east: 4.68, south: 38.23, north: 40.87 };
 const inArea = ([lng, lat]: [number, number]) =>
 	lng >= AREA.west && lng <= AREA.east && lat >= AREA.south && lat <= AREA.north;
+
+/** Why a check failed, for analytics: errors are tagged where the cause is known. */
+const failures = new WeakMap<object, Failure>();
+const failWith =
+	(failure: Failure) =>
+	(err: unknown): never => {
+		if (err && typeof err === 'object' && !failures.has(err)) failures.set(err, failure);
+		throw err;
+	};
+const failureOf = (err: unknown, fallback: Failure): Failure =>
+	(typeof err === 'object' && err !== null && failures.get(err)) || fallback;
+
+/** Maps the `?/komoot` action's `fail()` to a failure code. */
+function komootFailure(status: number, message: string | undefined): Failure {
+	if (status === 403 || message?.startsWith('Captcha')) return 'captcha';
+	if (status === 400) return 'bad_url';
+	if (status === 502) return 'fetch_failed';
+	return 'other';
+}
 
 /**
  * Reactive checker that takes a GPX file (soon: also a remote tour URL),
@@ -29,6 +49,26 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	let isProcessing = $state(false);
 	/** `yyyy-MM-dd` the rider picked; empty means any day. Filters the banner and the map. */
 	let rideDate = $state('');
+	/** Where the current route came from, and whether its date was picked yet (analytics only). */
+	let source: RouteSource | null = null;
+	let datePicked = false;
+
+	/** Counts one finished check: what it found, or why it failed. */
+	function reportCheck(from: RouteSource, failure: Failure | null): void {
+		source = from;
+		datePicked = false;
+		if (failure) {
+			trackEvent({ event: 'route_checked', source: from, outcome: 'error', failure });
+			return;
+		}
+		const count = affected?.length ?? 0;
+		trackEvent({
+			event: 'route_checked',
+			source: from,
+			outcome: count ? 'blocked' : 'clear',
+			affected_count: count
+		});
+	}
 
 	const affectedIds = $derived(
 		// Rebuilt by `$derived` on every change and never mutated, so a plain Set is enough.
@@ -47,7 +87,9 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	};
 
 	async function checkTrack(parsed: ParsedGpx): Promise<void> {
-		if (!parsed.coordinates.every(inArea)) throw new Error(m.error_route_outside_mallorca());
+		if (!parsed.coordinates.every(inArea)) {
+			failWith('outside_area')(new Error(m.error_route_outside_mallorca()));
+		}
 		// Yield once so the loader paints before we start the distance math.
 		await new Promise((r) => setTimeout(r, 0));
 		const hits = await findAffectedIncidents(parsed, getIncidents());
@@ -70,8 +112,10 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		try {
 			const text = await file.text();
 			await checkTrack(parseGpx(text));
+			reportCheck('gpx', null);
 		} catch (err) {
 			error = err instanceof Error ? err.message : m.error_failed_parse_gpx();
+			reportCheck('gpx', failureOf(err, 'bad_file'));
 		} finally {
 			isProcessing = false;
 		}
@@ -93,18 +137,22 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 			const res = await fetch('?/komoot', { method: 'POST', body: form });
 			const result = deserialize(await res.text());
 			if (result.type === 'failure') {
-				error =
-					(result.data as { error?: string } | undefined)?.error ?? m.error_komoot_request_failed();
+				const message = (result.data as { error?: string } | undefined)?.error;
+				error = message ?? m.error_komoot_request_failed();
+				reportCheck('komoot', komootFailure(result.status, message));
 				return;
 			}
 			if (result.type !== 'success' || !result.data) {
 				error = m.error_unexpected_response();
+				reportCheck('komoot', 'other');
 				return;
 			}
 			const data = result.data as { name?: string; coordinates: [number, number][] };
 			await checkTrack({ name: data.name, coordinates: data.coordinates });
+			reportCheck('komoot', null);
 		} catch (err) {
 			error = err instanceof Error ? err.message : m.error_failed_load_komoot();
+			reportCheck('komoot', failureOf(err, 'fetch_failed'));
 		} finally {
 			isProcessing = false;
 		}
@@ -120,11 +168,15 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		rideDate = '';
 		isProcessing = true;
 		try {
-			const gpx = await fetchStravaRouteGpx(routeId, accessToken.trim());
+			const gpx = await fetchStravaRouteGpx(routeId, accessToken.trim()).catch(
+				failWith('fetch_failed')
+			);
 			await checkTrack(parseGpx(gpx));
 			stravaRouteId = routeId;
+			reportCheck('strava', null);
 		} catch (err) {
 			error = err instanceof Error ? err.message : m.error_failed_load_strava();
+			reportCheck('strava', failureOf(err, 'bad_file'));
 		} finally {
 			isProcessing = false;
 		}
@@ -141,6 +193,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		rideDate = '';
 		if (!shared) {
 			error = m.error_invalid_share_link();
+			reportCheck('share', 'expired_share');
 			return;
 		}
 		isProcessing = true;
@@ -151,8 +204,10 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 			rideDate = shared.date ?? '';
 			stravaRouteId = shared.strava?.routeId ?? null;
 			routeHidden = !!shared.strava;
+			reportCheck('share', null);
 		} catch (err) {
 			error = err instanceof Error ? err.message : m.error_invalid_share_link();
+			reportCheck('share', failureOf(err, 'other'));
 		} finally {
 			isProcessing = false;
 		}
@@ -162,6 +217,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		const parsed = parseStravaUrl(url);
 		if (!parsed) {
 			error = m.error_invalid_strava_url();
+			reportCheck('strava', 'bad_url');
 			track = null;
 			affected = null;
 			busOnly = null;
@@ -211,8 +267,13 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		get rideDate() {
 			return rideDate;
 		},
+		/** Only the rider's own picks come through here; loaders set the date directly. */
 		set rideDate(value: string) {
 			rideDate = value;
+			if (value && source && !datePicked) {
+				datePicked = true;
+				trackEvent({ event: 'ride_date_picked', source });
+			}
 		},
 		onRideDate,
 		loadGpx,

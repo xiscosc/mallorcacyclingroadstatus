@@ -204,6 +204,11 @@
 							<span class="font-medium text-foreground">{m.support_privacy_share_strong()}</span>
 							{m.support_privacy_share_rest()}
 						</li>
+						<li>
+							<span class="font-medium text-foreground">{m.support_privacy_analytics_strong()}</span
+							>
+							{m.support_privacy_analytics_rest()}
+						</li>
 					</ul>
 					<p>
 						{m.support_privacy_outro_intro()}

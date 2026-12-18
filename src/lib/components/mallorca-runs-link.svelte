@@ -1,15 +1,23 @@
 <script lang="ts">
+	import { raceHref, type Placement } from '$lib/analytics';
 	import { m } from '$lib/paraglide/messages';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
-	/** Race page on our partner Mallorca Runs, shown as a chip rather than a plain source link. */
-	let { href, class: className }: { href: string; class?: string } = $props();
+	/**
+	 * Race page on our partner Mallorca Runs, shown as a chip rather than a plain source link.
+	 * Goes through `/go` so the click is counted.
+	 */
+	let {
+		href,
+		placement,
+		class: className
+	}: { href: string; placement: Placement; class?: string } = $props();
 </script>
 
 <a
-	{href}
+	href={raceHref(href, placement)}
 	target="_blank"
-	rel="noopener noreferrer"
+	rel="nofollow noopener"
 	class={[
 		'inline-flex w-fit items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs font-medium text-foreground no-underline transition-colors hover:bg-muted',
 		className

@@ -37,9 +37,13 @@ declare global {
 				STRAVA_CLIENT_SECRET: string;
 				ACCESS_TEAM_DOMAIN?: string;
 				ACCESS_CRON_AUD?: string;
+				/** PostHog project key (public by design). Analytics stay off without it. */
+				POSTHOG_KEY?: string;
 			};
 			context: ExecutionContext;
 			caches: CacheStorage & { default: Cache };
+			/** Cloudflare's request metadata (`country` feeds analytics); absent in some dev setups. */
+			cf?: IncomingRequestCfProperties;
 		}
 	}
 }

@@ -1,18 +1,19 @@
 <script lang="ts">
+	import { partnerHref } from '$lib/analytics';
 	import { m } from '$lib/paraglide/messages';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 
 	const links = [
 		{
 			name: 'Catalina Mallorca',
-			href: 'https://www.catalinamallorca.com/?utm_source=mallorcacyclingroads.cc',
+			href: partnerHref('catalina', 'sidebar'),
 			description: m.island_bike_rental,
 			logo: '/partners/catalina-mallorca.png',
 			round: true
 		},
 		{
 			name: 'mallorcaruns',
-			href: 'https://www.mallorcaruns.com/?utm_source=mallorcacyclingroads.cc',
+			href: partnerHref('mallorcaruns', 'sidebar'),
 			description: m.island_running,
 			logo: '/partners/mallorcaruns.svg',
 			round: false
@@ -32,7 +33,7 @@
 			<a
 				{href}
 				target="_blank"
-				rel="noopener noreferrer"
+				rel="nofollow noopener"
 				class="group flex items-center gap-2 border-t py-3 md:gap-3"
 			>
 				<img

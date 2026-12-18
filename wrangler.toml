@@ -54,3 +54,5 @@ STRAVA_CLIENT_ID = "232879"
 # AUD tag of the Access app "mallorcacyclingroads – manual cron". Both are public.
 ACCESS_TEAM_DOMAIN = "https://xiscosc.cloudflareaccess.com"
 ACCESS_CRON_AUD = "5bdc496bb73100743a9de38d84aa750f4945cc4da67b15450580b69d44cbaa1a"
+# PostHog project key (EU cloud, public by design). Analytics stay off while it's unset.
+# POSTHOG_KEY = "phc_…"

@@ -12,3 +12,6 @@ TURNSTILE_SECRET=
 # `mallorcacyclingroads.cc` for prod.
 STRAVA_CLIENT_ID=
 STRAVA_CLIENT_SECRET=
+# PostHog project key (EU cloud, `phc_…`). Leave empty to keep analytics off; any
+# placeholder works to see the events in the browser's network panel.
+POSTHOG_KEY=

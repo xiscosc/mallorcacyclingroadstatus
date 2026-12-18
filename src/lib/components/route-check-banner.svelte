@@ -281,7 +281,7 @@
 									</p>
 								{/if}
 								{#if group.note?.url && partner}
-									<MallorcaRunsLink href={group.note.url} class="mt-1" />
+									<MallorcaRunsLink href={group.note.url} placement="race_banner" class="mt-1" />
 								{/if}
 							</div>
 							{#if group.sameStatus}

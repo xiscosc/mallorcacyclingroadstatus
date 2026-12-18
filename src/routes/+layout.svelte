@@ -8,9 +8,14 @@
 		locales,
 		localizeUrl
 	} from '$lib/paraglide/runtime';
+	import { initAnalytics } from '$lib/analytics';
 	import './layout.css';
 
-	let { children } = $props();
+	let { children, data } = $props();
+
+	$effect(() => {
+		void initAnalytics({ key: data.posthogKey, locale: getLocale(), country: data.country });
+	});
 
 	const OG_LOCALE: Record<string, string> = {
 		en: 'en_GB',

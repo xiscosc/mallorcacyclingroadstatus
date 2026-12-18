@@ -33,7 +33,7 @@
 			<p lang="ca" class="line-clamp-3 whitespace-pre-line opacity-80">{note.text}</p>
 		{/if}
 		{#if note.url && partner}
-			<MallorcaRunsLink href={note.url} class="mt-1" />
+			<MallorcaRunsLink href={note.url} placement="race_tooltip" class="mt-1" />
 		{/if}
 	</div>
 {/if}

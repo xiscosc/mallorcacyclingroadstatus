@@ -15,7 +15,9 @@ export default defineConfig({
 			// They live at a single canonical URL.
 			routeStrategies: [
 				{ match: '/sitemap.xml', exclude: true },
-				{ match: '/robots.txt', exclude: true }
+				{ match: '/robots.txt', exclude: true },
+				{ match: '/go/:path(.*)?', exclude: true },
+				{ match: '/rlx/:path(.*)?', exclude: true }
 			]
 		})
 	]
