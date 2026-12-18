@@ -1,7 +1,9 @@
 <script lang="ts">
 	import ContentPage from '$lib/components/content-page.svelte';
 	import DayWeather from '$lib/components/day-weather.svelte';
-	import { famousRoute, routeName } from '$lib/famous-routes';
+	import TrackList from '$lib/components/track-list.svelte';
+	import MapIcon from '@lucide/svelte/icons/map';
+	import { famousRoute } from '$lib/famous-routes';
 	import { regionById, regionName } from '$lib/regions';
 	import { pickReason } from '$lib/pick-reason';
 	import { ZONE } from '$lib/weather';
@@ -17,7 +19,14 @@
 		DateTime.fromISO(data.date, { zone: ZONE }).setLocale(getLocale()).toFormat('cccc d LLLL')
 	);
 	const best = $derived(data.regions.find((r) => r.summary && !r.blocked));
-	const rideable = $derived(data.routes.filter((r) => !r.blocked && r.summary));
+	const rideable = $derived(
+		data.routes
+			.filter((pick) => !pick.blocked && pick.summary)
+			.map((pick) => ({
+				...famousRoute(pick.slug)!,
+				note: pickReason(pick.summary, pick.incidents, pick.blocked)
+			}))
+	);
 
 	const list = $derived({
 		'@type': 'ItemList',
@@ -74,8 +83,39 @@
 		<p class="pb-8 text-sm text-muted-foreground">{m.where_none()}</p>
 	{/if}
 
+	{#if data.routes.length}
+		<section class="flex flex-col gap-3 pb-8">
+			<div class="flex flex-wrap items-baseline justify-between gap-2">
+				<h2 class="text-xl font-semibold tracking-tight">{m.where_routes_heading()}</h2>
+				<a href={resolve('/routes')} class="text-sm font-semibold underline underline-offset-2"
+					>{m.famous_routes_all()}</a
+				>
+			</div>
+			{#if rideable.length}
+				<TrackList tracks={rideable.slice(0, 4)} />
+				{#if rideable.length > 4}
+					<details>
+						<summary class="cursor-pointer py-2 text-sm font-semibold hover:underline"
+							>{m.see_more_routes()} ({rideable.length - 4})</summary
+						>
+						<TrackList tracks={rideable.slice(4)} />
+					</details>
+				{/if}
+			{:else}
+				<p class="text-sm text-muted-foreground">{m.where_routes_none()}</p>
+			{/if}
+		</section>
+	{/if}
+
 	<section class="flex flex-col gap-3 pb-8">
-		<h2 class="text-xl font-semibold tracking-tight">{m.where_regions_heading()}</h2>
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h2 class="text-xl font-semibold tracking-tight">{m.where_regions_heading()}</h2>
+			<a
+				href={resolve('/regions')}
+				class="inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+				><MapIcon class="size-4" />{m.region_map_link()}</a
+			>
+		</div>
 		<ol class="flex flex-col divide-y border-y">
 			{#each data.regions as r, i (r.regionId)}
 				{@const region = regionById(r.regionId)!}
@@ -99,30 +139,6 @@
 			{/each}
 		</ol>
 	</section>
-
-	{#if data.routes.length}
-		<section class="flex flex-col gap-3 pb-8">
-			<h2 class="text-xl font-semibold tracking-tight">{m.where_routes_heading()}</h2>
-			<ol class="flex flex-col divide-y border-y">
-				{#each rideable as r, i (r.slug)}
-					<li class="flex flex-col gap-1 py-3 text-sm">
-						<span class="flex items-baseline gap-2">
-							<span class="w-5 text-muted-foreground tabular-nums">{i + 1}.</span>
-							<a
-								href={resolve('/routes/[slug]', { slug: r.slug })}
-								class="font-semibold hover:underline">{routeName(famousRoute(r.slug)!)}</a
-							>
-						</span>
-						<span class="pl-7 text-muted-foreground"
-							>{pickReason(r.summary, r.incidents, r.blocked)}</span
-						>
-					</li>
-				{:else}
-					<li class="py-3 text-sm text-muted-foreground">{m.where_routes_none()}</li>
-				{/each}
-			</ol>
-		</section>
-	{/if}
 
 	<p class="text-xs text-muted-foreground">{m.where_method()}</p>
 </ContentPage>

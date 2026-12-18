@@ -4,13 +4,9 @@
 	import WeatherIcon from '$lib/components/weather-icon.svelte';
 	import Wind from '$lib/components/wind.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { regionById, regionName } from '$lib/regions';
-	import { resolve } from '$app/paths';
 	import Droplets from '@lucide/svelte/icons/droplets';
-	import Trophy from '@lucide/svelte/icons/trophy';
 
-	let { weather, pick }: { weather: Promise<SpotWeather[]>; pick: Promise<string | null> } =
-		$props();
+	let { weather }: { weather: Promise<SpotWeather[]> } = $props();
 </script>
 
 {#await weather then spots}
@@ -46,18 +42,6 @@
 					{/if}
 				{/each}
 			</ul>
-			{#await pick then id}
-				{@const region = id ? regionById(id) : undefined}
-				{#if region}
-					<a
-						href={resolve('/where-to-ride')}
-						class="mt-2 flex items-center gap-1.5 text-xs font-medium hover:underline"
-					>
-						<Trophy class="size-3.5 shrink-0" aria-hidden="true" />
-						{m.home_today_pick({ region: regionName(region) })}
-					</a>
-				{/if}
-			{/await}
 			<p class="pt-1 text-[10px] text-muted-foreground">
 				{m.weather_hours_note()} ·
 				<a

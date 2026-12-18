@@ -1,4 +1,4 @@
-import { famousRoute, loadGeometry } from '$lib/famous-routes';
+import { famousRoute } from '$lib/famous-routes';
 import { contentContext } from '$lib/server/content';
 import { routeStatus } from '$lib/server/status';
 import { forecastDays } from '$lib/server/weather';
@@ -9,13 +9,12 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const route = famousRoute(event.params.slug);
-	const geometry = route && (await loadGeometry(route.slug));
-	if (!route || !geometry) error(404, 'Not found');
+	if (!route) error(404, 'Not found');
 	const { snapshot, ctx } = await contentContext(event);
-	const spot = route.start === 'palma' ? SPOTS.palma : SPOTS.portPollenca;
+	const spot = SPOTS[route.start];
 	return {
 		slug: route.slug,
-		status: await routeStatus(snapshot.incidents, geometry, todayIso()),
+		status: await routeStatus(snapshot.incidents, route.id, todayIso()),
 		incidents: snapshot.incidents,
 		notes: snapshot.notes,
 		generatedAt: snapshot.generatedAt,

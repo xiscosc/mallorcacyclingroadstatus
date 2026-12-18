@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import SiteHeader from '$lib/components/site-header.svelte';
 	import IslandLinks from '$lib/components/island-links.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -37,10 +37,9 @@
 
 	const explore = [
 		{ href: resolve('/where-to-ride'), label: m.nav_where_to_ride },
-		// Hidden until the route data is built (`scripts/build-famous-routes.ts`).
+		{ href: resolve('/regions'), label: m.nav_regions },
 		...(FAMOUS_ROUTES.length ? [{ href: resolve('/routes'), label: m.nav_routes }] : []),
-		{ href: resolve('/climbs'), label: m.nav_climbs },
-		{ href: resolve('/regions'), label: m.nav_regions }
+		{ href: resolve('/climbs'), label: m.nav_climbs }
 	];
 
 	const abs = (href: string) => localizeUrl(`${SITE_ORIGIN}${href}`, { locale: getLocale() }).href;
@@ -88,16 +87,23 @@
 				>
 					<ArrowLeft />{m.support_back_to_map()}
 				</Button>
-				<nav aria-label={m.nav_explore()} class="mt-6 hidden flex-col divide-y md:flex">
+				<nav
+					aria-label={m.nav_explore()}
+					class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs md:mt-6 md:flex-col md:gap-0 md:divide-y md:text-sm"
+				>
 					{#each explore as link (link.href)}
 						<a
 							href={link.href}
-							aria-current={page.url.pathname.endsWith(link.href) ? 'page' : undefined}
-							class="group flex items-center justify-between gap-2 py-3.5 text-sm font-medium hover:underline aria-[current=page]:font-bold"
+							aria-current={page.url.pathname.endsWith(link.href)
+								? 'page'
+								: crumbs[0]?.href === link.href
+									? 'location'
+									: undefined}
+							class="group flex items-center justify-between gap-2 py-1 font-medium hover:underline aria-[current]:font-bold md:py-3.5"
 						>
 							{link.label()}
 							<ChevronRight
-								class="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+								class="hidden size-4 shrink-0 text-muted-foreground group-hover:text-foreground md:block"
 							/>
 						</a>
 					{/each}
@@ -133,14 +139,6 @@
 				{#if lead}<p class="mt-3 leading-relaxed text-muted-foreground">{lead}</p>{/if}
 			</header>
 			{@render children()}
-			<nav
-				aria-label={m.nav_explore()}
-				class="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t pt-6 text-sm font-medium md:hidden"
-			>
-				{#each explore as link (link.href)}
-					<a href={link.href} class="hover:underline">{link.label()}</a>
-				{/each}
-			</nav>
 		</div>
 	</article>
 </main>

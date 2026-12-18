@@ -3,31 +3,16 @@
 	import ContentPage from '$lib/components/content-page.svelte';
 	import StatusSummary from '$lib/components/status-summary.svelte';
 	import WeatherStrip from '$lib/components/weather-strip.svelte';
-	import CyclingMap from '$lib/components/cycling-map.svelte';
-	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
-	import RouteWeather from '$lib/components/route-weather.svelte';
-	import RideDatePicker from '$lib/components/ride-date-picker.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { createRouteChecker } from '$lib/route-check.svelte';
-	import { hasEnded } from '$lib/incidents';
+	import CatalogMap from '$lib/components/catalog-map.svelte';
 	import { famousRoute, routeName, routeDescription } from '$lib/famous-routes';
 	import { regionById, regionName } from '$lib/regions';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
-	import { onMount } from 'svelte';
-	import MapIcon from '@lucide/svelte/icons/map';
-	import Download from '@lucide/svelte/icons/download';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const route = $derived(famousRoute(data.slug)!);
 	const name = $derived(routeName(route));
-
-	const incidents = $derived(data.incidents.filter((i) => !hasEnded(i)));
-	const checker = createRouteChecker(() => incidents);
-	onMount(() => {
-		checker.loadFamous(data.slug);
-	});
 
 	const trip = $derived({
 		'@type': 'TouristTrip',
@@ -52,29 +37,14 @@
 		km: formatWhole(route.distanceM / 1000),
 		gain: formatWhole(route.gainM)
 	})}
-	heading={m.route_heading({ route: name })}
-	lead={routeDescription(route)}
+	heading={name}
 	crumbs={[{ label: m.nav_routes(), href: resolve('/routes') }, { label: name }]}
 	jsonLd={[trip]}
 >
-	<dl class="flex flex-wrap gap-x-6 gap-y-1 pb-6 text-sm">
-		<div class="flex gap-1">
-			<dt class="text-muted-foreground">{m.climb_length()}</dt>
-			<dd class="font-semibold">{formatWhole(route.distanceM / 1000)} km</dd>
-		</div>
-		<div class="flex gap-1">
-			<dt class="text-muted-foreground">{m.climb_gain()}</dt>
-			<dd class="font-semibold">{formatWhole(route.gainM)} m</dd>
-		</div>
-		<div class="flex gap-1">
-			<dt class="text-muted-foreground">{m.climb_top()}</dt>
-			<dd class="font-semibold">{formatWhole(route.maxM)} m</dd>
-		</div>
-		<div class="flex gap-1">
-			<dt class="text-muted-foreground">{m.route_roads()}</dt>
-			<dd class="font-semibold">{route.roads.join(', ')}</dd>
-		</div>
-	</dl>
+	{#key route.id}
+		<CatalogMap id={route.id} incidents={data.incidents} notes={data.notes} />
+	{/key}
+	<p class="pb-4 text-sm">{routeDescription(route)} · {route.roads.join(', ')}</p>
 
 	<StatusSummary
 		status={data.status}
@@ -85,24 +55,7 @@
 	/>
 
 	<section class="flex flex-col gap-3 pb-8">
-		<div class="relative h-[24rem] overflow-hidden rounded-[10px] border">
-			<CyclingMap {checker} {incidents} notes={data.notes} />
-		</div>
-		<AltitudeVisualizer {checker} notes={data.notes} class="border" />
-		<RideDatePicker {checker} />
-		<div class="flex flex-wrap gap-2">
-			<Button href="{resolve('/')}?route={data.slug}" variant="outline">
-				<MapIcon />{m.route_open_map()}
-			</Button>
-			<Button href="/routes/{data.slug}.gpx" variant="outline" download>
-				<Download />{m.route_download_gpx()}
-			</Button>
-		</div>
-	</section>
-
-	<section class="flex flex-col gap-3 pb-8">
 		<h2 class="text-xl font-semibold tracking-tight">{m.weather_heading()}</h2>
-		<RouteWeather {checker} />
 		<WeatherStrip days={data.days} place={data.spotName} />
 	</section>
 
@@ -114,5 +67,4 @@
 			>
 		{/each}
 	</section>
-	<p class="text-xs text-muted-foreground">{m.routes_data_credit()}</p>
 </ContentPage>

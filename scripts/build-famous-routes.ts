@@ -14,41 +14,42 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { CLIMB_DEFS, FAMOUS_ROUTE_DEFS } from '../src/lib/famous-routes/catalog';
 import { inArea } from '../src/lib/area';
-import { buildProfile, type Profile } from '../src/lib/elevation';
+import { asGpx, trackStats } from './catalog-gpx';
 import type { LngLat } from '../src/lib/geo';
 import { simplifyIndices } from '../src/lib/share';
 const OUT = new URL('../src/lib/famous-routes/data/', import.meta.url);
 const BROUTER = 'https://brouter.de/brouter';
 
-// Towns: centre squares. Passes and the lighthouse: on the road. All [lng, lat].
+// [longitude, latitude] on OSM roads, including the passes and the west portal of Monnàber.
 const P = {
-	pollenca: [3.0158, 39.877],
-	portPollenca: [3.085, 39.905],
+	alcudia: [3.114767, 39.852178],
+	pollenca: [3.015629, 39.883307],
+	calvia: [2.500339, 39.565818],
+	portPollenca: [3.085185, 39.90974],
 	palma: [2.648, 39.5675],
-	formentorLighthouse: [3.21161, 39.96105], // farsdebalears.com
-	saCalobra: [2.8044, 39.8508],
-	saCalobraTurn: [2.8385, 39.8205],
-	lluc: [2.8853, 39.8226],
-	caimari: [2.892, 39.782],
-	inca: [2.912, 39.721],
-	soller: [2.715, 39.7667],
-	collDeSoller: [2.7105, 39.7405],
-	bunyola: [2.699, 39.697],
-	puigMajorTunnel: [2.787, 39.8005],
-	collSaBatalla: [2.894, 39.8035],
-	collOrient: [2.7455, 39.7195],
-	alaro: [2.7917, 39.7044],
-	andratx: [2.421, 39.575],
-	estellencs: [2.481, 39.653],
-	banyalbufar: [2.513, 39.688],
-	valldemossa: [2.6225, 39.7106],
-	esgleieta: [2.629, 39.646],
-	deia: [2.648, 39.748],
-	mirador: [3.126, 39.925]
+	formentorLighthouse: [3.211573, 39.961],
+	saCalobra: [2.799124, 39.851027],
+	collDelsReis: [2.817986, 39.827539],
+	lluc: [2.885236, 39.820949],
+	caimari: [2.902269, 39.768907],
+	inca: [2.912945, 39.721852],
+	soller: [2.706062, 39.770934],
+	collDeSoller: [2.686241, 39.731161],
+	puigMajorTunnel: [2.774505, 39.79035],
+	collSaBatalla: [2.889688, 39.812465],
+	collOrient: [2.775228, 39.736551],
+	alaro: [2.792038, 39.708452],
+	andratx: [2.421186, 39.574679],
+	estellencs: [2.481122, 39.652833],
+	banyalbufar: [2.513281, 39.687142],
+	valldemossa: [2.621933, 39.711218],
+	esgleieta: [2.640351, 39.655117],
+	deia: [2.648588, 39.747658],
+	mirador: [3.110557, 39.928818]
 } satisfies Record<string, LngLat>;
 
 const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
-	'sa-calobra-from-pollenca': [P.pollenca, P.saCalobraTurn, P.saCalobra, P.lluc, P.pollenca],
+	'sa-calobra-from-pollenca': [P.pollenca, P.saCalobra, P.lluc, P.pollenca],
 	'sa-calobra-from-palma': [P.palma, P.inca, P.caimari, P.saCalobra, P.lluc, P.caimari, P.palma],
 	'formentor-from-pollenca': [P.pollenca, P.portPollenca, P.formentorLighthouse, P.pollenca],
 	'formentor-from-palma': [P.palma, P.inca, P.pollenca, P.formentorLighthouse, P.palma],
@@ -61,22 +62,65 @@ const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
 		P.caimari,
 		P.palma
 	],
-	'coast-from-pollenca': [P.pollenca, P.soller, P.deia, P.valldemossa, P.banyalbufar, P.andratx],
-	'coast-from-palma': [P.palma, P.andratx, P.estellencs, P.banyalbufar, P.valldemossa, P.palma]
+	'coast-from-pollenca': [
+		P.pollenca,
+		P.puigMajorTunnel,
+		P.soller,
+		P.deia,
+		P.valldemossa,
+		P.banyalbufar,
+		P.andratx
+	],
+	'sa-calobra-from-alcudia': [P.alcudia, P.pollenca, P.saCalobra, P.lluc, P.pollenca, P.alcudia],
+	'formentor-from-alcudia': [
+		P.alcudia,
+		P.portPollenca,
+		P.formentorLighthouse,
+		P.pollenca,
+		P.alcudia
+	],
+	'puig-major-from-alcudia': [
+		P.alcudia,
+		P.pollenca,
+		P.lluc,
+		P.puigMajorTunnel,
+		P.soller,
+		P.pollenca,
+		P.alcudia
+	],
+	'coast-from-alcudia': [
+		P.alcudia,
+		P.pollenca,
+		P.puigMajorTunnel,
+		P.soller,
+		P.deia,
+		P.valldemossa,
+		P.banyalbufar,
+		P.andratx
+	],
+	'coast-from-palma': [
+		P.palma,
+		P.calvia,
+		P.andratx,
+		P.estellencs,
+		P.banyalbufar,
+		P.valldemossa,
+		P.palma
+	]
 };
 
 /** Foot → summit. */
 const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
-	'sa-calobra': [P.saCalobra, P.saCalobraTurn],
+	'sa-calobra': [P.saCalobra, P.collDelsReis],
 	'puig-major': [P.soller, P.puigMajorTunnel],
 	'coll-de-soller': [P.soller, P.collDeSoller],
 	'cap-de-formentor': [P.portPollenca, P.mirador],
 	'coll-de-sa-batalla': [P.caimari, P.collSaBatalla],
-	'coll-d-orient': [P.bunyola, P.collOrient],
+	'coll-d-orient': [P.alaro, P.collOrient],
 	valldemossa: [P.esgleieta, P.valldemossa]
 };
 
-const MOTORWAY = new Set(['motorway', 'motorway_link']);
+const EXCLUDED_HIGHWAYS = new Set(['motorway', 'motorway_link', 'footway', 'path', 'track']);
 /** Mountain-road tunnels are short; the Sóller tunnel (banned for bikes) is about 3 km. */
 const MAX_TUNNEL_M = 1000;
 
@@ -89,12 +133,25 @@ type Routed = {
 	longestTunnelM: number;
 };
 
+async function fetchRoute(url: string): Promise<Response> {
+	// BRouter's public server sometimes cancels a job when another request takes priority.
+	for (const delay of [1500, 4000, 10000, 20000]) {
+		await Bun.sleep(delay);
+		const response = await fetch(url, {
+			headers: { 'User-Agent': 'mallorcacyclingroads.cc route builder' }
+		});
+		if (response.ok) return response;
+		const reason = await response.text();
+		if (!reason.includes('thread-priority-watchdog')) {
+			throw new Error(`BRouter ${response.status}: ${reason}`);
+		}
+	}
+	throw new Error('BRouter is busy. Retry later.');
+}
+
 async function brouter(points: LngLat[]): Promise<Routed> {
 	const url = `${BROUTER}?lonlats=${points.map((p) => p.join(',')).join('|')}&profile=fastbike&alternativeidx=0&format=geojson`;
-	const res = await fetch(url, {
-		headers: { 'User-Agent': 'mallorcacyclingroads.cc route builder' }
-	});
-	if (!res.ok) throw new Error(`BRouter ${res.status}: ${await res.text()}`);
+	const res = await fetchRoute(url);
 	const body = (await res.json()) as {
 		features: Array<{
 			geometry: { coordinates: number[][] };
@@ -133,17 +190,17 @@ function roadsUsed([header, ...rows]: string[][]): Pick<Routed, 'highways' | 'lo
 
 function guard(slug: string, routed: Routed): void {
 	const problems: string[] = [];
-	if (routed.elevations.some((e) => typeof e !== 'number')) problems.push('missing heights');
+	if (routed.elevations.some((e) => !Number.isFinite(e))) problems.push('missing heights');
 	if (!routed.coordinates.every(inArea)) problems.push('leaves Mallorca');
-	for (const h of routed.highways) if (MOTORWAY.has(h)) problems.push(`uses a ${h}`);
+	for (const h of routed.highways) if (EXCLUDED_HIGHWAYS.has(h)) problems.push(`uses a ${h}`);
 	if (routed.longestTunnelM >= MAX_TUNNEL_M)
 		problems.push(`goes through a ${Math.round(routed.longestTunnelM)} m tunnel`);
 	if (problems.length) throw new Error(`${slug}: ${problems.join(', ')}`);
 }
 
-/** Simplified to 10 m like shares; heights rounded to 1 m, positions to ~1 m. */
+/** Simplified to 3 m to retain the hairpins; heights rounded to 1 m, positions to ~1 m. */
 function compact(routed: Routed): { coordinates: LngLat[]; elevations: number[] } {
-	const kept = simplifyIndices(routed.coordinates, 10);
+	const kept = simplifyIndices(routed.coordinates, 3);
 	return {
 		coordinates: kept.map(
 			(i) => routed.coordinates[i].map((n) => Math.round(n * 1e5) / 1e5) as LngLat
@@ -152,58 +209,29 @@ function compact(routed: Routed): { coordinates: LngLat[]; elevations: number[] 
 	};
 }
 
-/** Routes, checks and writes one route or climb; returns its stats and profile. */
-async function build(slug: string, waypoints: LngLat[], roads: readonly string[]) {
-	const routed = await brouter(waypoints);
-	guard(slug, routed);
-	const geometry = compact(routed);
-	await writeFile(new URL(`${slug}.json`, OUT), JSON.stringify(geometry) + '\n');
-	const profile = buildProfile(geometry)!;
-	const stats = {
-		distanceM: Math.round(profile.distanceM),
-		gainM: Math.round(profile.gainM),
-		maxM: Math.round(profile.maxM),
-		// From the catalog: BRouter doesn't report road numbers.
-		roads: [...roads]
-	};
-	console.log(
-		slug,
-		`${(stats.distanceM / 1000).toFixed(1)} km`,
-		`+${stats.gainM} m`,
-		`top ${stats.maxM} m`,
-		[...routed.highways].join(','),
-		`longest tunnel ${Math.round(routed.longestTunnelM)} m`
-	);
-	return { stats, profile };
-}
-
-/** Foot-to-summit average grade and the steepest sample step, as fractions (3 decimals). */
-function climbGrades(profile: Profile): { avgGrade: number; maxGrade: number } {
-	const rise = profile.samples.at(-1)!.elevationM - profile.samples[0].elevationM;
-	const round3 = (n: number) => Math.round(n * 1000) / 1000;
-	return {
-		avgGrade: round3(rise / profile.distanceM),
-		maxGrade: round3(Math.max(...profile.samples.map((s) => s.grade)))
-	};
-}
-
 const only = new Set(process.argv.slice(2));
-const wanted = (slug: string) => only.size === 0 || only.has(slug);
 await mkdir(OUT, { recursive: true });
-const meta: Record<string, unknown> = {};
-for (const def of FAMOUS_ROUTE_DEFS) {
-	if (!wanted(def.slug)) continue;
-	meta[def.slug] = (await build(def.slug, ROUTE_WAYPOINTS[def.slug], def.roads)).stats;
-}
-for (const def of CLIMB_DEFS) {
-	const slug = `climb-${def.slug}`;
-	if (!wanted(slug)) continue;
-	const { stats, profile } = await build(slug, CLIMB_WAYPOINTS[def.slug], def.roads);
-	meta[slug] = { ...stats, ...climbGrades(profile) };
-}
-// Merge so a partial run (slugs given) keeps the others.
 const metaUrl = new URL('meta.json', OUT);
-const previous = await Bun.file(metaUrl)
-	.json()
-	.catch(() => ({}));
-await writeFile(metaUrl, JSON.stringify({ ...previous, ...meta }, null, '\t') + '\n');
+const meta = only.size ? await Bun.file(metaUrl).json() : {};
+const output = new Map<string, string>();
+
+for (const def of [...FAMOUS_ROUTE_DEFS, ...CLIMB_DEFS]) {
+	const isClimb = 'name' in def;
+	const id = isClimb ? `climb-${def.slug}` : def.slug;
+	if (only.size && !only.has(id)) continue;
+	const waypoints = isClimb ? CLIMB_WAYPOINTS : ROUTE_WAYPOINTS;
+	const routed = await brouter(waypoints[def.slug]);
+	guard(id, routed);
+	const track = compact(routed);
+	const stats = trackStats(track, isClimb);
+	meta[id] = stats;
+	output.set(id, asGpx(def, track));
+	console.log(
+		id,
+		`${(stats.distanceM / 1000).toFixed(1)} km, +${stats.gainM} m, top ${stats.maxM} m`
+	);
+}
+
+// Validate the full selection before replacing any of the checked-in GPX files.
+for (const [id, gpx] of output) await writeFile(new URL(`${id}.gpx`, OUT), gpx);
+await writeFile(metaUrl, JSON.stringify(meta, null, '\t') + '\n');

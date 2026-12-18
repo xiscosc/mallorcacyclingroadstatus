@@ -18,7 +18,7 @@ Package manager is **Bun** (`bun.lock`, `.npmrc` enforces `engine-strict=true`).
 - `bun run lint` — `oxfmt --check && oxlint` (Oxlint covers `.svelte` `<script>` blocks; shadcn `ui/` is ignored)
 - `bun run format` — `oxfmt` (`.svelte` via its bundled Prettier)
 
-There is **no test suite** in this repo.
+Run `bun test scripts/famous-routes.test.ts` for GPX and altitude checks.
 
 Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in `CONSELL_POINTS_URL`, `CONSELL_LINES_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` (and optionally `POSTHOG_KEY`). Use Cloudflare Turnstile's always-passing test pair locally.
 
@@ -79,11 +79,11 @@ Forecasts come from MET Norway Locationforecast 2.0 `/complete` (free, commercia
 - Responses are cached in `caches.default` under `https://cache.internal/metno/?…`, fresh until `max(Expires, now + 3 h)` (MET asks for at least that outside the Nordics), kept 24 h, revalidated with `If-Modified-Since`; a stale copy is served if MET fails.
 - Gusts and rain chance are often missing outside the Nordics, so both are optional. Wind is converted via `meta.units`.
 
-`src/lib/weather.ts` (shared) summarises 06:00–20:00 `Europe/Madrid` of a day (`summarizeDay`, `null` past the horizon) and picks the point a route is forecast at (`routeWeatherPoint`: halfway along it; the island is small enough for one). `GET /api/weather?p=lat,lon[,ele];…&date=yyyy-MM-dd` (max 6 points, on-island only) feeds `route-weather.svelte`, which shows one line for the ride date and refetches when `checker.rideDate` changes. A Strava share shows no weather (it would reveal the route). The sidebar's `today-weather.svelte` and "Today's pick" are streamed promises from `loadHome`. Fixed spots live in `src/lib/weather-spots.ts` (`TODAY_SPOTS`, and `REGION_SPOT` per region).
+`src/lib/weather.ts` (shared) summarises 06:00–20:00 `Europe/Madrid` of a day (`summarizeDay`, `null` past the horizon) and picks the point a route is forecast at (`routeWeatherPoint`: halfway along it; the island is small enough for one). `GET /api/weather?p=lat,lon[,ele];…&date=yyyy-MM-dd` (max 6 points, on-island only) feeds `route-weather.svelte`, which shows one line for the ride date and refetches when `checker.rideDate` changes. A Strava share shows no weather (it would reveal the route). The sidebar's `today-weather.svelte` uses a streamed promise from `loadHome`. Fixed spots live in `src/lib/weather-spots.ts` (`TODAY_SPOTS`, and `REGION_SPOT` per region).
 
 ### Famous routes
 
-`src/lib/famous-routes/catalog.ts` lists the routes (each from Pollença and from Palma) and climbs. Their geometry and heights are **generated, never hand-edited**: `bun scripts/build-famous-routes.ts` routes each through BRouter (`brouter.de`, OSM roads, SRTM heights), checks it uses the catalog's roads, avoids the banned roads/tunnels of `cycling-roads.ts` and stays on the island, then writes `data/<slug>.json`, `data/climb-<slug>.json` (simplified to 10 m) and their stats in `data/meta.json`. Rerun it after changing waypoints. A route or climb without built data is left out (`FAMOUS_ROUTES` only holds built ones): no list, no page, no sitemap entry, no nav link. Credit "© OpenStreetMap contributors (ODbL), BRouter, SRTM" (`routes_data_credit`). Sharing a famous route shares its `/routes/<slug>` page instead of writing to KV.
+`src/lib/famous-routes/catalog.ts` lists the rides from Palma, Pollença and Alcúdia and the individual climbs. Run `bun scripts/build-famous-routes.ts [track-id…]` to regenerate the checked-in GPX files and `data/meta.json` previews. The builder checks road types, tunnels and elevation data. Road numbers come from the catalogue. Review generated routes before committing. Route IDs match the route slug and climb IDs use `climb-<slug>`. The map and download endpoint use the same GPX file. Keep the OpenStreetMap, BRouter and SRTM credit.
 
 ### Content pages (SEO)
 
@@ -92,7 +92,7 @@ Server-rendered in all four locales, inside `content-page.svelte` (Explore nav, 
 - `/where-to-ride` (`?day=tomorrow`): regions and rideable famous routes ranked by `src/lib/server/where-to-ride.ts` from numbers only (wind, gusts, rain, incidents); `pickReason` writes the reason. No hand-made "sheltered" rules.
 - `/routes`, `/routes/[slug]` (map, altitude, date picker, weather, `TouristTrip`), `/routes/[slug].gpx` (non-localized download).
 - `/climbs`, `/climbs/[slug]` ("Is X open today?").
-- `/regions`, `/regions/[id]` (names and descriptions in `src/lib/regions.ts`, shared with the support page).
+- `/regions`, `/regions/[id]` show the region’s cycling roads and link to matching GPX routes and climbs. `src/lib/region-roads.json` contains OpenStreetMap road geometry (© OpenStreetMap contributors, ODbL) from the Geofabrik Balearic Islands extract, matched by road reference and simplified to 100 m.
 
 ### UI
 

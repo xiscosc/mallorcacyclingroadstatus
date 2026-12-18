@@ -4,7 +4,8 @@
  * SRTM heights) into `./data/` — never hand-edit those files, rerun the script.
  */
 
-export type RouteStart = 'pollenca' | 'palma';
+export const START_NAME = { palma: 'Palma', pollenca: 'Pollença', alcudia: 'Alcúdia' };
+export type RouteStart = keyof typeof START_NAME;
 export type RouteFamily = 'sa-calobra' | 'formentor' | 'puig-major' | 'coast';
 
 export type FamousRouteDef = {
@@ -13,7 +14,7 @@ export type FamousRouteDef = {
 	start: RouteStart;
 	/** `CyclingRoadRegion.id`s it rides through. */
 	regions: string[];
-	/** Roads the route must use; the build fails if routing misses one (a bad waypoint). */
+	/** Main roads on the ride. */
 	roads: string[];
 };
 
@@ -48,7 +49,16 @@ export const FAMOUS_ROUTE_DEFS: FamousRouteDef[] = [
 		['formentor-north', 'tramuntana-core', 'tramuntana-south-west'],
 		['Ma-10']
 	),
-	route('coast', 'palma', ['tramuntana-south-west'], ['Ma-10'])
+	route('coast', 'palma', ['tramuntana-south-west'], ['Ma-10']),
+	route('sa-calobra', 'alcudia', ['formentor-north', 'tramuntana-core'], ['Ma-10', 'Ma-2141']),
+	route('formentor', 'alcudia', ['formentor-north'], ['Ma-2220', 'Ma-2210']),
+	route('puig-major', 'alcudia', ['formentor-north', 'tramuntana-core'], ['Ma-10']),
+	route(
+		'coast',
+		'alcudia',
+		['formentor-north', 'tramuntana-core', 'tramuntana-south-west'],
+		['Ma-10']
+	)
 ];
 
 export type ClimbDef = {

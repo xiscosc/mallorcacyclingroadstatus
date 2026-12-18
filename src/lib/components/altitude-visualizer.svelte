@@ -219,7 +219,7 @@
 		</header>
 
 		{#if open}
-			<div class="relative px-1" bind:clientWidth={width}>
+			<div class="relative mx-1" bind:clientWidth={width}>
 				{#if scale}
 					<svg
 						{width}

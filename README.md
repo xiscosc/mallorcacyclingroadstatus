@@ -70,12 +70,21 @@ UTM Zone 31N → WGS84 conversion.
 
 ### Route checking
 
-- **GPX**: parsed entirely client-side in `src/lib/gpx.ts`.
+- Uploaded GPX files are parsed in the browser by `src/lib/gpx.ts`.
+- The map picker loads a single GPX from `src/lib/famous-routes/data/` when a rider selects a
+  route from Palma, Pollença or Alcúdia, or a climb. The GPX download uses the same file.
+  A direct link such as `/?route=formentor-from-alcudia` or `/?route=climb-sa-calobra`
+  opens the map with the altitude profile visible.
 - **Komoot URL**: posted to the `?/komoot` form action — Komoot's API blocks CORS, so the fetch
   runs on the server and is gated by Turnstile.
 
-Both feed `findAffectedIncidents`, which does a bbox prefilter (with a meters→degrees pad) and
+All feed `findAffectedIncidents`, which does a bbox prefilter (with a meters→degrees pad) and
 then a per-track-point distance check against each incident line (default tolerance 25 m).
+
+To regenerate a ride after editing the BRouter waypoints, run
+`bun scripts/build-famous-routes.ts formentor-from-alcudia` with its track ID.
+Review the GPX and elevation profile on the map, then run `bun test scripts/famous-routes.test.ts`.
+Keep the GPX and generated `meta.json` together. The app needs no routing service at runtime.
 
 ### Deployment
 

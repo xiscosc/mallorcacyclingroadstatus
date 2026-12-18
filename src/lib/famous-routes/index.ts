@@ -5,42 +5,49 @@ import {
 	type ClimbDef,
 	type FamousRouteDef,
 	type RouteFamily,
-	type RouteStart
+	START_NAME
 } from './catalog';
 import meta from './data/meta.json';
 
 export * from './catalog';
 
-type RouteStats = { distanceM: number; gainM: number; maxM: number; roads: string[] };
+type RouteStats = { distanceM: number; gainM: number; maxM: number; preview: string };
 type ClimbStats = RouteStats & { avgGrade: number; maxGrade: number };
-export type Geometry = { coordinates: [number, number][]; elevations: number[] };
 
 const stats = meta as Record<string, RouteStats | ClimbStats | undefined>;
-const geometry = import.meta.glob<Geometry>(['./data/*.json', '!./data/meta.json'], {
+const files = import.meta.glob<string>('./data/*.gpx', {
+	query: '?raw',
 	import: 'default'
 });
 
-export type FamousRoute = FamousRouteDef & RouteStats;
-export type Climb = ClimbDef & { stats: ClimbStats | null };
+export type FamousRoute = FamousRouteDef & RouteStats & { id: string };
+export type Climb = ClimbDef & ClimbStats & { id: string };
+export type CatalogTrack = FamousRoute | Climb;
 
-/** Only routes whose data has been built (`scripts/build-famous-routes.ts`) are offered. */
+// The id identifies the GPX file. The slug belongs to the public detail page.
 export const FAMOUS_ROUTES: FamousRoute[] = FAMOUS_ROUTE_DEFS.flatMap((def) => {
-	const s = stats[def.slug];
-	return s ? [{ ...def, ...s }] : [];
+	const id = def.slug;
+	const data = stats[id];
+	return data && hasGpx(id) ? [{ ...def, ...data, id }] : [];
 });
 
-export const CLIMBS: Climb[] = CLIMB_DEFS.map((def) => ({
-	...def,
-	stats: (stats[`climb-${def.slug}`] as ClimbStats | undefined) ?? null
-}));
+export const CLIMBS: Climb[] = CLIMB_DEFS.flatMap((def) => {
+	const id = `climb-${def.slug}`;
+	const data = stats[id];
+	return data && 'avgGrade' in data && hasGpx(id) ? [{ ...def, ...data, id }] : [];
+});
 
 export const famousRoute = (slug: string) => FAMOUS_ROUTES.find((r) => r.slug === slug);
 export const climb = (slug: string) => CLIMBS.find((c) => c.slug === slug);
+export const catalogTrack = (id: string) => famousRoute(id) ?? CLIMBS.find((c) => c.id === id);
+export const trackName = (track: CatalogTrack) => ('name' in track ? track.name : routeName(track));
 
-/** A route's or climb's geometry (`climb-<slug>` for climbs); null when it isn't built. */
-export function loadGeometry(slug: string): Promise<Geometry | null> {
-	const load = geometry[`./data/${slug}.json`];
-	return load ? load() : Promise.resolve(null);
+function hasGpx(id: string) {
+	return `./data/${id}.gpx` in files;
+}
+
+export function loadCatalogGpx(id: string): Promise<string> {
+	return files[`./data/${id}.gpx`]();
 }
 
 const FAMILY_NAME: Record<RouteFamily, () => string> = {
@@ -55,7 +62,7 @@ const FAMILY_DESCRIPTION: Record<RouteFamily, () => string> = {
 	'puig-major': m.famous_puig_major_description,
 	coast: m.famous_coast_description
 };
-const START_NAME: Record<RouteStart, string> = { pollenca: 'Pollença', palma: 'Palma' };
+export const familyName = (family: RouteFamily) => FAMILY_NAME[family]();
 
 export const routeName = (r: Pick<FamousRouteDef, 'family' | 'start'>) =>
 	m.famous_route_name({ route: FAMILY_NAME[r.family](), start: START_NAME[r.start] });
