@@ -91,6 +91,8 @@
 		// Create container element programmatically
 		const container = document.createElement('div');
 		container.className = 'cursor-pointer';
+		// MarkerContent supplies its own button. Prevent MapLibre from nesting it in another one.
+		container.setAttribute('role', 'group');
 		markerElement = container;
 
 		// Build marker options

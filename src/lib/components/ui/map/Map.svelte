@@ -301,7 +301,14 @@
 	});
 
 	$effect(() => {
-		if (!map || !isReady || isInteracting || initialCenterZoomApplied || isControlled) {
+		if (
+			!map ||
+			!isReady ||
+			isInteracting ||
+			initialCenterZoomApplied ||
+			isControlled ||
+			options.bounds
+		) {
 			return;
 		}
 

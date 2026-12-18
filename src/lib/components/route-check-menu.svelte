@@ -6,20 +6,16 @@
 	import { fetchStravaRoutes, type StravaRouteSummary } from '$lib/strava';
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { cn } from '$lib/utils.js';
 	import { waitForTurnstile } from '$lib/turnstile';
 	import PoweredByStrava from '$lib/components/powered-by-strava.svelte';
 	import Icon from '@iconify/svelte';
 	import Upload from '@lucide/svelte/icons/upload';
-	import Route from '@lucide/svelte/icons/route';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Star from '@lucide/svelte/icons/star';
@@ -29,14 +25,12 @@
 		checker,
 		turnstileSiteKey,
 		stravaToken,
-		stravaAthleteId,
-		buttonClass
+		stravaAthleteId
 	}: {
 		checker: RouteChecker;
 		turnstileSiteKey: string;
 		stravaToken: string | null;
 		stravaAthleteId: string | null;
-		buttonClass?: string;
 	} = $props();
 
 	let fileInput: HTMLInputElement;
@@ -168,51 +162,54 @@
 	class="hidden"
 />
 
-<DropdownMenu.Root>
-	<DropdownMenu.Trigger>
-		{#snippet child({ props })}
+{#if !checker.track}
+	<section aria-labelledby="check-route">
+		<h2
+			id="check-route"
+			class="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+		>
+			{m.check_button_label()}
+		</h2>
+		<div class="grid grid-cols-2 gap-2">
 			<Button
-				{...props}
-				size="lg"
+				class="col-span-2 h-11 gap-2 rounded-[10px] font-semibold hover:bg-primary/90 md:h-12"
+				onclick={() => fileInput.click()}
 				disabled={checker.isProcessing}
-				class={cn(
-					'bg-[#293947] font-semibold text-white shadow-sm hover:bg-[#34506b]',
-					buttonClass
-				)}
 			>
 				{#if checker.isProcessing}
-					<div class="animate-spin">
-						<Loader2 class="size-4" />
-					</div>
+					<Loader2 class="animate-spin" />
 					{m.check_button_processing()}
 				{:else}
-					<Route class="size-4" />
-					{m.check_button_label()}
-					<ChevronDown class="size-4 opacity-80" />
+					<Upload />
+					{m.check_menu_upload_gpx()}
 				{/if}
 			</Button>
-		{/snippet}
-	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="end" collisionPadding={16} class="w-56">
-		<DropdownMenu.Item onSelect={() => fileInput.click()}>
-			<Upload />
-			<span>{m.check_menu_upload_gpx()}</span>
-		</DropdownMenu.Item>
-		<DropdownMenu.Item onSelect={() => (komootOpen = true)}>
-			<Icon icon="simple-icons:komoot" width="16" height="16" style="color: #006341" />
-			<span>{m.check_menu_komoot()}</span>
-		</DropdownMenu.Item>
-		<DropdownMenu.Item onSelect={() => (stravaOpen = true)}>
-			<Icon icon="simple-icons:strava" width="16" height="16" style="color: #fc4c02" />
-			<span>{m.check_menu_strava()}</span>
-		</DropdownMenu.Item>
-	</DropdownMenu.Content>
-</DropdownMenu.Root>
+			<Button
+				variant="outline"
+				class="h-11 bg-transparent text-[13px]"
+				onclick={() => (komootOpen = true)}
+				disabled={checker.isProcessing}
+			>
+				<Icon icon="simple-icons:komoot" width="16" height="16" />
+				Komoot
+			</Button>
+			<Button
+				variant="outline"
+				class="h-11 bg-transparent text-[13px]"
+				onclick={() => (stravaOpen = true)}
+				disabled={checker.isProcessing}
+			>
+				<Icon icon="simple-icons:strava" width="16" height="16" />
+				Strava
+			</Button>
+		</div>
+	</section>
+{/if}
 
 <Dialog.Root bind:open={komootOpen}>
-	<Dialog.Content class="sm:max-w-lg">
+	<Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
+			<Dialog.Title class="flex items-center gap-2 pr-6">
 				<Icon icon="simple-icons:komoot" width="20" height="20" style="color: #006341" />
 				{m.komoot_dialog_title()}
 			</Dialog.Title>
@@ -248,9 +245,9 @@
 </Dialog.Root>
 
 <Dialog.Root bind:open={stravaOpen}>
-	<Dialog.Content class="sm:max-w-lg">
+	<Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
+			<Dialog.Title class="flex items-center gap-2 pr-6">
 				<Icon icon="simple-icons:strava" width="20" height="20" style="color: #fc4c02" />
 				{m.strava_dialog_title()}
 			</Dialog.Title>

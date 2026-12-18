@@ -51,7 +51,8 @@
 
 	const affected = $derived((checker.affected ?? []).filter(checker.onRideDate));
 
-	const toZoned = (d: Date) => DateTime.fromJSDate(d).setZone('Europe/Madrid');
+	const toZoned = (d: Date) =>
+		DateTime.fromJSDate(d).setZone('Europe/Madrid').setLocale(getLocale());
 	const fmt = (d: Date | undefined) => (d ? toZoned(d).toFormat('dd LLL HH:mm') : '—');
 	const fmtRange = (a: Date | undefined, b: Date | undefined) => {
 		if (!a && !b) return null;
@@ -153,30 +154,33 @@
 	{@const ok = affected.length === 0}
 	{@const busOnly = (checker.busOnly ?? []).filter(checker.onRideDate)}
 	{@const anyHits = checker.affected.length + (checker.busOnly?.length ?? 0) > 0}
-	<Alert.Root
-		class={[
-			'relative',
-			ok && 'border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
-			!ok && 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-200'
-		]}
-	>
-		{#if ok}
-			<CircleCheck class="size-4" />
-		{:else}
-			<TriangleAlert class="size-4" />
-		{/if}
-
-		<Alert.Title class="pr-8 font-semibold">
+	<section class="relative min-w-0 text-sm wrap-anywhere">
+		<h2 class="pr-10 text-lg leading-tight font-semibold tracking-tight">
+			{checker.track.name || m.banner_route_unnamed()}
+		</h2>
+		<button
+			type="button"
+			onclick={checker.clear}
+			aria-label={m.banner_clear_route()}
+			class="absolute -top-1 right-0 grid size-8 place-items-center rounded-full border hover:bg-muted"
+		>
+			<X class="size-4" />
+		</button>
+		<p
+			role="status"
+			class={[
+				'mt-3 flex items-center gap-1.5 font-medium',
+				ok ? 'text-[#206743] dark:text-emerald-300' : 'text-[#a34412] dark:text-amber-200'
+			]}
+		>
 			{#if ok}
-				{m.banner_route_clear()}
-			{:else if groups.length === 1}
-				{m.banner_route_incidents_one({ count: groups.length })}
+				<CircleCheck class="size-4 shrink-0" />
 			{:else}
-				{m.banner_route_incidents_other({ count: groups.length })}
+				<TriangleAlert class="size-4 shrink-0" />
 			{/if}
-		</Alert.Title>
-		<Alert.Description class="flex flex-wrap items-center gap-x-2 pr-8">
-			<span class="opacity-80">{checker.track.name ?? m.banner_route_unnamed()}</span>
+			{statusText}
+		</p>
+		<div class="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
 			{#if checker.routeHidden}
 				<span class="basis-full text-xs opacity-80">{m.share_strava_disclaimer()}</span>
 			{/if}
@@ -203,12 +207,12 @@
 					{m.share_button()}
 				</Button>
 			{/if}
-		</Alert.Description>
+		</div>
 
 		{#if anyHits}
 			{#if checker.rideDate}
-				<div class="col-span-full mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
-					<label class="flex flex-1 items-center gap-2">
+				<div class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
+					<label class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 						<CalendarDays class="size-4 shrink-0" />
 						{m.banner_ride_date()}
 						<Input
@@ -217,7 +221,7 @@
 							bind:value={checker.rideDate}
 							min={today}
 							required
-							class="w-auto flex-1"
+							class="min-w-36 flex-1 bg-card"
 						/>
 					</label>
 					<button
@@ -234,25 +238,23 @@
 				<Button
 					variant="outline"
 					onclick={pickRideDate}
-					class="col-span-full mt-3 w-full text-foreground sm:w-fit"
+					class="mt-3 h-auto min-h-10 w-full whitespace-normal text-foreground"
 				>
 					<CalendarDays />
 					{m.banner_pick_ride_date()}
 				</Button>
 			{/if}
-			<p class="col-span-full mt-1.5 text-xs text-muted-foreground">
+			<p class="mt-1.5 text-xs text-muted-foreground">
 				{m.banner_data_disclaimer()}
 			</p>
 		{/if}
 
 		{#if !ok}
-			<ul
-				class="col-span-full mt-3 flex flex-col divide-y rounded-md border bg-background/70 text-foreground"
-			>
+			<ul class="mt-3 flex flex-col divide-y rounded-md border bg-background/70 text-foreground">
 				{#each visibleGroups as group (group.key)}
 					{@const summary = group.note?.summary?.[getLocale()]}
 					<li class="flex flex-col gap-1.5 px-3 py-2.5">
-						<div class="flex items-start justify-between gap-2">
+						<div class="flex flex-col items-start gap-1 empty:hidden">
 							<div class="flex min-w-0 flex-col gap-0.5">
 								{#if summary}
 									<p class="font-semibold">{summary}</p>
@@ -321,7 +323,7 @@
 
 		{#if busOnly.length > 0}
 			<div
-				class="col-span-full mt-3 flex items-start gap-2 rounded-md border bg-background/70 px-3 py-2 text-foreground"
+				class="mt-3 flex items-start gap-2 rounded-md border bg-background/70 px-3 py-2 text-foreground"
 			>
 				<Bus class="mt-0.5 size-4 shrink-0" />
 				<p class="text-sm">
@@ -335,18 +337,9 @@
 		{/if}
 
 		{#if checker.stravaRouteId}
-			<PoweredByStrava class="col-span-full mt-3 justify-end" />
+			<PoweredByStrava class="mt-3 justify-end" />
 		{/if}
-
-		<button
-			type="button"
-			onclick={checker.clear}
-			aria-label={m.banner_clear_route()}
-			class="absolute top-2 right-2 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100"
-		>
-			<X class="size-3.5" />
-		</button>
-	</Alert.Root>
+	</section>
 {/if}
 
 {#if canShare}

@@ -7,24 +7,22 @@
 @plugin '@tailwindcss/typography';
 
 :root {
-	/* Brand palette sampled from the OG image:
-	   cream #f8f5e4 · navy #293947 · green #319151 · orange #f3931a · red #da272c */
-	--background: oklch(0.968 0.023 98.6);
-	--foreground: oklch(0.32 0.033 245);
-	--card: oklch(0.99 0.013 98);
-	--card-foreground: oklch(0.32 0.033 245);
+	--background: #f4efdc;
+	--foreground: #253742;
+	--card: #fffdf6;
+	--card-foreground: var(--foreground);
 	--popover: oklch(0.99 0.013 98);
 	--popover-foreground: oklch(0.32 0.033 245);
-	--primary: oklch(0.337 0.032 245);
-	--primary-foreground: oklch(0.98 0.02 98);
+	--primary: var(--foreground);
+	--primary-foreground: #fffdf6;
 	--secondary: oklch(0.93 0.025 96);
 	--secondary-foreground: oklch(0.337 0.032 245);
 	--muted: oklch(0.93 0.025 96);
-	--muted-foreground: oklch(0.5 0.028 245);
+	--muted-foreground: #51616a;
 	--accent: oklch(0.93 0.025 96);
 	--accent-foreground: oklch(0.337 0.032 245);
 	--destructive: oklch(0.575 0.212 26.1);
-	--border: oklch(0.89 0.025 95);
+	--border: color-mix(in srgb, var(--foreground) 21%, transparent);
 	--input: oklch(0.89 0.025 95);
 	--ring: oklch(0.55 0.04 245);
 	--chart-1: oklch(0.584 0.132 151);
@@ -33,7 +31,6 @@
 	--chart-4: oklch(0.337 0.032 245);
 	--chart-5: oklch(0.5 0.028 245);
 	--radius: 0.625rem;
-	--pattern-dot: oklch(0.337 0.032 245 / 0.05);
 	--sidebar: oklch(0.99 0.013 98);
 	--sidebar-foreground: oklch(0.32 0.033 245);
 	--sidebar-primary: oklch(0.337 0.032 245);
@@ -76,7 +73,6 @@
 	--sidebar-accent-foreground: oklch(0.95 0.015 95);
 	--sidebar-border: oklch(1 0 0 / 10%);
 	--sidebar-ring: oklch(0.55 0.04 245);
-	--pattern-dot: oklch(1 0 0 / 0.05);
 }
 
 @theme inline {
@@ -146,9 +142,6 @@
 	}
 	body {
 		@apply bg-background text-foreground;
-		background-image: radial-gradient(circle at 1px 1px, var(--pattern-dot) 1px, transparent 0);
-		background-size: 24px 24px;
-		background-attachment: fixed;
 		min-height: 100vh;
 	}
 	html {
