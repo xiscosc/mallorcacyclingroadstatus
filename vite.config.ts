@@ -16,7 +16,8 @@ export default defineConfig({
 			routeStrategies: [
 				{ match: '/sitemap.xml', exclude: true },
 				{ match: '/robots.txt', exclude: true },
-				{ match: '/go/:path(.*)?', exclude: true }
+				{ match: '/go/:path(.*)?', exclude: true },
+				{ match: '/api/:path(.*)?', exclude: true }
 			]
 		})
 	]

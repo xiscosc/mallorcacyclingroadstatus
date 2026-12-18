@@ -1,9 +1,16 @@
 import { readIncidents } from '$lib/server/incidents-store';
 import { STRAVA_ATHLETE_ID_COOKIE, STRAVA_TOKEN_COOKIE } from '$lib/server/strava-oauth';
+import { forecastSpots } from '$lib/server/weather';
+import { todayIso } from '$lib/weather';
+import { TODAY_SPOTS } from '$lib/weather-spots';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /** The landing page's data, shared by `/` and `/share/[id]`. */
-export async function loadHome({ platform, cookies }: Pick<RequestEvent, 'platform' | 'cookies'>) {
+export async function loadHome({
+	platform,
+	cookies,
+	fetch
+}: Pick<RequestEvent, 'platform' | 'cookies' | 'fetch'>) {
 	const incidents = await readIncidents(platform?.env.INCIDENTS, platform?.caches.default);
 
 	let stravaToken = cookies.get(STRAVA_TOKEN_COOKIE) ?? null;
@@ -17,6 +24,11 @@ export async function loadHome({ platform, cookies }: Pick<RequestEvent, 'platfo
 
 	return {
 		...incidents,
+		// Not awaited: SvelteKit streams it, so the page doesn't wait on MET Norway.
+		todayWeather: forecastSpots(TODAY_SPOTS, todayIso(), {
+			fetch,
+			cache: platform?.caches.default
+		}),
 		turnstileSiteKey: platform?.env.TURNSTILE_SITE_KEY ?? '',
 		stravaToken,
 		stravaAthleteId

@@ -7,6 +7,7 @@
 	import RouteCheckMenu from '$lib/components/route-check-menu.svelte';
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
 	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
+	import TodayWeather from '$lib/components/today-weather.svelte';
 	import { DateTime } from 'luxon';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$app/paths';
@@ -75,6 +76,7 @@
 				bind:altitudeOpen
 			/>
 			<div class="mt-auto">
+				<TodayWeather weather={data.todayWeather} />
 				<IslandLinks />
 				<footer class="flex flex-col gap-2 border-t pt-3 text-[11px] text-muted-foreground">
 					<div class="flex flex-wrap items-center justify-between gap-1">

@@ -14,6 +14,7 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Mountain from '@lucide/svelte/icons/mountain';
+	import RouteWeather from '$lib/components/route-weather.svelte';
 	import ShareDialog from '$lib/components/share-dialog.svelte';
 	import { page } from '$app/state';
 	import { Input } from '$lib/components/ui/input';
@@ -237,7 +238,7 @@
 			{/if}
 		</div>
 
-		{#if anyHits}
+		{#if !checker.routeHidden || anyHits}
 			{#if checker.rideDate}
 				<div class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
 					<label class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -272,10 +273,13 @@
 					{m.banner_pick_ride_date()}
 				</Button>
 			{/if}
-			<p class="mt-1.5 text-xs text-muted-foreground">
-				{m.banner_data_disclaimer()}
-			</p>
+			{#if anyHits}
+				<p class="mt-1.5 text-xs text-muted-foreground">
+					{m.banner_data_disclaimer()}
+				</p>
+			{/if}
 		{/if}
+		<RouteWeather {checker} />
 
 		{#if !ok}
 			<ul class="mt-3 flex flex-col divide-y rounded-md border bg-background/70 text-foreground">

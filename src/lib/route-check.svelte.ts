@@ -7,6 +7,7 @@ import {
 	type TrackSpan
 } from './gpx';
 import { buildProfile } from './elevation';
+import { inArea } from './area';
 import { densify, DENSIFY_M, type StoredShare } from './share';
 import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
@@ -15,11 +16,6 @@ import { m } from '$lib/paraglide/messages';
 import { track as trackEvent } from '$lib/analytics/client.svelte';
 import type { Failure, RouteSource } from '$lib/analytics/events';
 import { DateTime } from 'luxon';
-
-// Mallorca (incl. Cabrera) padded by ~100 km: loose on purpose, it only rejects routes elsewhere.
-const AREA = { west: 1.09, east: 4.68, south: 38.23, north: 40.87 };
-const inArea = ([lng, lat]: [number, number]) =>
-	lng >= AREA.west && lng <= AREA.east && lat >= AREA.south && lat <= AREA.north;
 
 /** A failed route check: `message` is shown to the rider, `failure` goes to analytics. */
 class RouteCheckError extends Error {
