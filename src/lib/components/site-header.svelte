@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import { Button } from '$lib/components/ui/button';
-	import { theme, toggleTheme } from '$lib/theme';
 	import LanguageSwitcher from '$lib/components/language-switcher.svelte';
-	import Sun from '@lucide/svelte/icons/sun';
-	import Moon from '@lucide/svelte/icons/moon';
+	import ThemeSwitcher from '$lib/components/theme-switcher.svelte';
 
 	let { support = false }: { support?: boolean } = $props();
 </script>
@@ -33,12 +30,6 @@
 		class="flex items-center md:absolute md:top-5 md:right-5 md:z-10 md:rounded-[10px] md:bg-card md:p-1 md:shadow-sm"
 	>
 		<LanguageSwitcher size="icon" />
-		<Button variant="ghost" size="icon" onclick={toggleTheme} aria-label={m.toggle_theme()}>
-			{#if $theme === 'dark'}
-				<Sun />
-			{:else}
-				<Moon />
-			{/if}
-		</Button>
+		<ThemeSwitcher />
 	</div>
 </header>
