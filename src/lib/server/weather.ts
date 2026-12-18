@@ -1,4 +1,11 @@
-import { summarizeDay, type Forecast, type ForecastStep, type SpotWeather } from '$lib/weather';
+import {
+	summarizeDay,
+	summarizeDays,
+	type DaySummary,
+	type Forecast,
+	type ForecastStep,
+	type SpotWeather
+} from '$lib/weather';
 import type { WeatherSpot } from '$lib/weather-spots';
 
 /**
@@ -137,4 +144,17 @@ export function forecastSpots(
 				.catch(() => null)
 		}))
 	);
+}
+
+/** Day-by-day summaries for a spot, from today, as far as the forecast reaches (≤ `days`). */
+export async function forecastDays(
+	spot: WeatherSpot,
+	days: number,
+	ctx: Ctx
+): Promise<DaySummary[]> {
+	try {
+		return summarizeDays(await getForecast(spot.lat, spot.lon, undefined, ctx), days);
+	} catch {
+		return [];
+	}
 }

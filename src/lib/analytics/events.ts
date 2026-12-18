@@ -5,7 +5,7 @@
 
 export const PARTNERS = ['catalina', 'mallorcaruns'] as const;
 export const PLACEMENTS = ['sidebar', 'race_tooltip', 'race_banner'] as const;
-export const ROUTE_SOURCES = ['gpx', 'komoot', 'strava', 'share'] as const;
+export const ROUTE_SOURCES = ['gpx', 'komoot', 'strava', 'share', 'famous'] as const;
 export const FAILURES = [
 	'outside_area',
 	'bad_file',

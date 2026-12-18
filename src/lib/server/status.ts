@@ -1,0 +1,54 @@
+import { isBusOnlyClosure } from '$lib/cycling-roads';
+import { findAffectedIncidents } from '$lib/gpx';
+import { isActiveOn, type Incident } from '$lib/incidents';
+import { densify, DENSIFY_M } from '$lib/share';
+import { DateTime } from 'luxon';
+import type { Geometry } from '$lib/famous-routes';
+
+/** Incidents still to come within this many days are listed as "coming up". */
+const UPCOMING_DAYS = 14;
+
+export type Status = {
+	/** Riders can't pass: a closure or restricted access, not counting bus-only closures. */
+	blocked: boolean;
+	today: Incident[];
+	upcoming: Incident[];
+};
+
+function split(incidents: Incident[], date: string): Status {
+	const day = DateTime.fromISO(date, { zone: 'Europe/Madrid' });
+	const horizon = day.plus({ days: UPCOMING_DAYS }).endOf('day').toJSDate();
+	const today = incidents.filter((i) => isActiveOn(i, date));
+	const upcoming = incidents.filter(
+		(i) =>
+			!today.includes(i) &&
+			(!i.startDate || i.startDate <= horizon) &&
+			(!i.endDate || i.endDate >= day.toJSDate())
+	);
+	const byStart = (a: Incident, b: Incident) =>
+		(a.startDate?.getTime() ?? 0) - (b.startDate?.getTime() ?? 0);
+	return {
+		blocked: today.some((i) => !isBusOnlyClosure(i) && (i.isClosed || i.isRestricted)),
+		today: today.sort(byStart),
+		upcoming: upcoming.sort(byStart)
+	};
+}
+
+/** Incidents on any of `roads` (by road number), today and in the coming two weeks. */
+export function roadsStatus(incidents: Incident[], roads: readonly string[], date: string): Status {
+	const set = new Set(roads);
+	return split(
+		incidents.filter((i) => set.has(i.roadName)),
+		date
+	);
+}
+
+/** Incidents a route's geometry crosses, today and in the coming two weeks. */
+export async function routeStatus(
+	incidents: Incident[],
+	geometry: Geometry,
+	date: string
+): Promise<Status> {
+	const hits = await findAffectedIncidents(densify(geometry, DENSIFY_M), incidents);
+	return split(hits, date);
+}

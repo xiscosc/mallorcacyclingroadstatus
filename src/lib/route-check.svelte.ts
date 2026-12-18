@@ -8,14 +8,14 @@ import {
 } from './gpx';
 import { buildProfile } from './elevation';
 import { inArea } from './area';
+import { famousRoute, loadGeometry, routeName } from './famous-routes';
 import { densify, DENSIFY_M, type StoredShare } from './share';
 import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
-import type { Incident } from '$lib/incidents';
+import { isActiveOn, type Incident } from '$lib/incidents';
 import { m } from '$lib/paraglide/messages';
 import { track as trackEvent } from '$lib/analytics/client.svelte';
 import type { Failure, RouteSource } from '$lib/analytics/events';
-import { DateTime } from 'luxon';
 
 /** A failed route check: `message` is shown to the rider, `failure` goes to analytics. */
 class RouteCheckError extends Error {
@@ -53,6 +53,8 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	let busOnly = $state<Incident[] | null>(null);
 	/** Set when the checked route came from Strava, so the UI can link back to it. */
 	let stravaRouteId = $state<string | null>(null);
+	/** Set when the checked route is one of the built-in famous routes. */
+	let famousSlug = $state<string | null>(null);
 	/** A Strava route opened from someone's share: checked, but not drawn (Strava API terms). */
 	let routeHidden = $state(false);
 	let error = $state<string | null>(null);
@@ -85,16 +87,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		);
 	});
 
-	const onRideDate = (inc: Incident) => {
-		if (!rideDate) return true;
-		const day = DateTime.fromISO(rideDate, { zone: 'Europe/Madrid' });
-		// Weekday-only closures skip weekends; public holidays aren't known, so those still count.
-		if (inc.onlyClosedOnWeekDays && day.weekday > 5) return false;
-		return (
-			(!inc.startDate || inc.startDate <= day.endOf('day').toJSDate()) &&
-			(!inc.endDate || inc.endDate >= day.startOf('day').toJSDate())
-		);
-	};
+	const onRideDate = (inc: Incident) => !rideDate || isActiveOn(inc, rideDate);
 
 	async function checkTrack(parsed: ParsedGpx): Promise<void> {
 		if (!parsed.coordinates.every(inArea)) {
@@ -241,8 +234,25 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		);
 	}
 
+	/** One of the built-in famous routes (`$lib/famous-routes`). */
+	function loadFamous(slug: string): Promise<void> {
+		return runCheck(
+			'famous',
+			{ failure: 'other', message: m.error_unexpected_response() },
+			async () => {
+				const route = famousRoute(slug);
+				const geometry = route && (await loadGeometry(slug));
+				if (!route || !geometry) throw new RouteCheckError('other', m.error_unexpected_response());
+				// Stored simplified like shares: refill so the point-based check can't skip a closure.
+				await checkTrack({ name: routeName(route), ...densify(geometry, DENSIFY_M) });
+				famousSlug = slug;
+			}
+		);
+	}
+
 	function clear(): void {
 		track = null;
+		famousSlug = null;
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
@@ -270,6 +280,9 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		},
 		get routeHidden() {
 			return routeHidden;
+		},
+		get famousSlug() {
+			return famousSlug;
 		},
 		get isProcessing() {
 			return isProcessing;
@@ -303,6 +316,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		loadStrava,
 		loadStravaRouteId,
 		loadShared,
+		loadFamous,
 		clear
 	};
 }

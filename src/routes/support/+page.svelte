@@ -108,6 +108,16 @@
 						>
 						{m.support_about_credits_outro()}
 					</p>
+					<p>
+						{m.routes_data_credit()}
+						<a
+							href="https://www.openstreetmap.org/copyright"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="underline underline-offset-2 hover:text-foreground"
+							>openstreetmap.org/copyright</a
+						>
+					</p>
 				</div>
 			</section>
 

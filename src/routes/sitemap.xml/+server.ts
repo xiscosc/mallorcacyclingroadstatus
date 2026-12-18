@@ -1,9 +1,27 @@
+import { CYCLING_ROAD_REGIONS } from '$lib/cycling-roads';
+import { CLIMBS, FAMOUS_ROUTES } from '$lib/famous-routes';
 import { SITE_ORIGIN } from '$lib/seo';
 import { baseLocale, locales, localizeUrl } from '$lib/paraglide/runtime';
 import type { RequestHandler } from './$types';
 
 const ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
 	{ path: '/', changefreq: 'hourly', priority: '1.0' },
+	{ path: '/where-to-ride', changefreq: 'daily', priority: '0.9' },
+	// Famous routes only once their data is built (`scripts/build-famous-routes.ts`).
+	...(FAMOUS_ROUTES.length ? [{ path: '/routes', changefreq: 'daily', priority: '0.8' }] : []),
+	...FAMOUS_ROUTES.map((r) => ({
+		path: `/routes/${r.slug}`,
+		changefreq: 'daily',
+		priority: '0.8'
+	})),
+	{ path: '/climbs', changefreq: 'daily', priority: '0.8' },
+	...CLIMBS.map((c) => ({ path: `/climbs/${c.slug}`, changefreq: 'daily', priority: '0.8' })),
+	{ path: '/regions', changefreq: 'daily', priority: '0.7' },
+	...CYCLING_ROAD_REGIONS.map((r) => ({
+		path: `/regions/${r.id}`,
+		changefreq: 'daily',
+		priority: '0.7'
+	})),
 	{ path: '/support', changefreq: 'monthly', priority: '0.5' }
 ];
 

@@ -8,6 +8,7 @@
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
 	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
 	import TodayWeather from '$lib/components/today-weather.svelte';
+	import FamousRoutes from '$lib/components/famous-routes.svelte';
 	import { DateTime } from 'luxon';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$app/paths';
@@ -31,8 +32,11 @@
 	let altitudeOpen = $state(true);
 
 	// A share link carries the route in its params: check it against today's incidents.
+	// `?route=<slug>` (from a famous route's page) opens that route.
 	onMount(() => {
 		if (isShare) checker.loadShared(data.shared ?? null);
+		else if (page.url.searchParams.get('route'))
+			checker.loadFamous(page.url.searchParams.get('route')!);
 	});
 
 	const fmtUpdatedAt = (iso: string) =>
@@ -69,6 +73,9 @@
 				stravaToken={data.stravaToken}
 				stravaAthleteId={data.stravaAthleteId}
 			/>
+			{#if !checker.track && !checker.isProcessing && !isShare}
+				<FamousRoutes {checker} {incidents} />
+			{/if}
 			<RouteCheckBanner
 				{checker}
 				notes={data.notes}
@@ -76,7 +83,7 @@
 				bind:altitudeOpen
 			/>
 			<div class="mt-auto">
-				<TodayWeather weather={data.todayWeather} />
+				<TodayWeather weather={data.todayWeather} pick={data.todayPick} />
 				<IslandLinks />
 				<footer class="flex flex-col gap-2 border-t pt-3 text-[11px] text-muted-foreground">
 					<div class="flex flex-wrap items-center justify-between gap-1">

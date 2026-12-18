@@ -4,9 +4,13 @@
 	import Wind from '$lib/components/wind.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { regionById, regionName } from '$lib/regions';
+	import { resolve } from '$app/paths';
 	import Droplets from '@lucide/svelte/icons/droplets';
+	import Trophy from '@lucide/svelte/icons/trophy';
 
-	let { weather }: { weather: Promise<SpotWeather[]> } = $props();
+	let { weather, pick }: { weather: Promise<SpotWeather[]>; pick: Promise<string | null> } =
+		$props();
 	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
 	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 </script>
@@ -44,6 +48,18 @@
 					{/if}
 				{/each}
 			</ul>
+			{#await pick then id}
+				{@const region = id ? regionById(id) : undefined}
+				{#if region}
+					<a
+						href={resolve('/where-to-ride')}
+						class="mt-2 flex items-center gap-1.5 text-xs font-medium hover:underline"
+					>
+						<Trophy class="size-3.5 shrink-0" aria-hidden="true" />
+						{m.home_today_pick({ region: regionName(region) })}
+					</a>
+				{/if}
+			{/await}
 			<p class="pt-1 text-[10px] text-muted-foreground">
 				{m.weather_hours_note()} ·
 				<a
