@@ -1,9 +1,10 @@
 import { isBusOnlyClosure } from '$lib/cycling-roads';
-import { findAffectedIncidents } from '$lib/gpx';
+import { findAffectedIncidents, parseGpxDocument } from '$lib/gpx';
 import { isActiveOn, type Incident } from '$lib/incidents';
 import { densify, DENSIFY_M } from '$lib/share';
 import { DateTime } from 'luxon';
-import type { Geometry } from '$lib/famous-routes';
+import { loadCatalogGpx } from '$lib/famous-routes';
+import { DOMParser } from '@xmldom/xmldom';
 
 /** Incidents still to come within this many days are listed as "coming up". */
 const UPCOMING_DAYS = 14;
@@ -52,9 +53,12 @@ export function roadsStatus(incidents: Incident[], roads: readonly string[], dat
 /** Incidents a route's geometry crosses, today and in the coming two weeks. */
 export async function routeStatus(
 	incidents: Incident[],
-	geometry: Geometry,
+	id: string,
 	date: string
 ): Promise<Status> {
-	const hits = await findAffectedIncidents(densify(geometry, DENSIFY_M), incidents);
+	if (!incidents.length) return split([], date);
+	const xml = await loadCatalogGpx(id);
+	const track = parseGpxDocument(new DOMParser().parseFromString(xml, 'application/xml'));
+	const hits = await findAffectedIncidents(densify(track, DENSIFY_M), incidents);
 	return split(hits, date);
 }

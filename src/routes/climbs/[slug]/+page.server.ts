@@ -1,6 +1,6 @@
 import { climb, FAMOUS_ROUTES } from '$lib/famous-routes';
 import { contentContext } from '$lib/server/content';
-import { roadsStatus } from '$lib/server/status';
+import { routeStatus } from '$lib/server/status';
 import { forecastDays } from '$lib/server/weather';
 import { todayIso } from '$lib/weather';
 import { REGION_SPOT } from '$lib/weather-spots';
@@ -14,7 +14,8 @@ export const load: PageServerLoad = async (event) => {
 	const spot = REGION_SPOT[def.region];
 	return {
 		slug: def.slug,
-		status: roadsStatus(snapshot.incidents, def.roads, todayIso()),
+		status: await routeStatus(snapshot.incidents, def.id, todayIso()),
+		incidents: snapshot.incidents,
 		notes: snapshot.notes,
 		generatedAt: snapshot.generatedAt,
 		spotName: spot.name,

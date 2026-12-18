@@ -47,6 +47,7 @@
 		"@tmcw/togeojson": "^7.1.2",
 		"@turf/helpers": "^7.3.5",
 		"@turf/point-to-line-distance": "^7.3.5",
+		"@xmldom/xmldom": "^0.9.12",
 		"arctic": "^3.7.0",
 		"jose": "^6.3.1",
 		"luxon": "^3.7.2",

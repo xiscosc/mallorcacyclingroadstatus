@@ -13,6 +13,8 @@ const spot = (id: string, name: string, lat: number, lon: number): WeatherSpot =
 
 export const SPOTS = {
 	palma: spot('palma', 'Palma', 39.5696, 2.6502),
+	pollenca: spot('pollenca', 'Pollença', 39.8833, 3.0156),
+	alcudia: spot('alcudia', 'Alcúdia', 39.8522, 3.1148),
 	soller: spot('soller', 'Sóller', 39.7667, 2.715),
 	portPollenca: spot('port-pollenca', 'Port de Pollença', 39.9056, 3.0847),
 	lluc: spot('lluc', 'Lluc', 39.8222, 2.8853),

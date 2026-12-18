@@ -17,15 +17,19 @@
 	import IncidentNote from '$lib/components/incident-note.svelte';
 	import { DateTime } from 'luxon';
 	import Route from '@lucide/svelte/icons/route';
+	import Mountain from '@lucide/svelte/icons/mountain';
+	import { formatWhole } from '$lib/format';
 
 	let {
 		checker,
 		incidents,
-		notes
+		notes,
+		overlayHeight = 0
 	}: {
 		checker: RouteChecker;
 		incidents: Incident[];
 		notes: Record<string, Note>;
+		overlayHeight?: number;
 	} = $props();
 
 	const visible = $derived(incidents.filter(checker.onRideDate));
@@ -52,7 +56,7 @@
 	// Fit the island after a layout change until the rider starts exploring the map.
 	$effect(() => {
 		const instance = map;
-		if (!instance) return;
+		if (!instance || route) return;
 		const resize = instance.on('resize', () => {
 			instance.fitBounds(bounds, { ...fitBoundsOptions, duration: 0 }, { fittingIsland: true });
 		});
@@ -77,14 +81,13 @@
 			[minX, minY] = [Math.min(minX, x), Math.min(minY, y)];
 			[maxX, maxY] = [Math.max(maxX, x), Math.max(maxY, y)];
 		}
-		const wide = window.matchMedia('(min-width: 48rem)').matches;
-		const bottom = wide && checker.profile ? 260 : 40;
+		const bottom = Math.min(overlayHeight + 40, instance.getContainer().clientHeight * 0.6);
 		instance.fitBounds(
 			[
 				[minX, minY],
 				[maxX, maxY]
 			],
-			{ padding: { top: 72, bottom, left: 32, right: 32 }, duration: 600, maxZoom: 13 }
+			{ padding: { top: 96, bottom, left: 42, right: 60 }, duration: 600, maxZoom: 13 }
 		);
 	});
 
@@ -115,6 +118,7 @@
 		return () => move.unsubscribe();
 	});
 
+	const summit = $derived(checker.profile && route?.coordinates[checker.profile.highestIndex]);
 	const hoverPoint = $derived(
 		route && checker.hoverIndex !== null ? route.coordinates[checker.hoverIndex] : null
 	);
@@ -225,6 +229,31 @@
 			</MapMarker>
 		{/if}
 	{/each}
+	{#if route && checker.selectedTrack}
+		{@const start = route.coordinates[0]}
+		<MapMarker longitude={start[0]} latitude={start[1]}>
+			<MarkerContent class="pointer-events-none">
+				<span
+					class="block size-3.5 rounded-full border-[3px] bg-white shadow-md"
+					style:border-color={routeColor}
+				></span>
+			</MarkerContent>
+		</MapMarker>
+		{#if summit && checker.profile}
+			<MapMarker longitude={summit[0]} latitude={summit[1]} anchor="bottom">
+				<MarkerContent class="pointer-events-none flex flex-col items-center">
+					<span
+						class="flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-background shadow"
+					>
+						<Mountain class="size-3.5" />{formatWhole(checker.profile.maxM)} m
+					</span>
+					<span
+						class="size-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-foreground"
+					></span>
+				</MarkerContent>
+			</MapMarker>
+		{/if}
+	{/if}
 	{#if hoverPoint}
 		<MapMarker longitude={hoverPoint[0]} latitude={hoverPoint[1]}>
 			<MarkerContent>

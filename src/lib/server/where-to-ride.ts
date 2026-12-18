@@ -1,5 +1,5 @@
 import { CYCLING_ROAD_REGIONS } from '$lib/cycling-roads';
-import { FAMOUS_ROUTES, loadGeometry } from '$lib/famous-routes';
+import { FAMOUS_ROUTES } from '$lib/famous-routes';
 import type { Incident } from '$lib/incidents';
 import { forecastSpots } from '$lib/server/weather';
 import { roadsStatus, routeStatus } from '$lib/server/status';
@@ -75,10 +75,8 @@ export async function rankRoutes(
 	regions: RegionPick[]
 ): Promise<RoutePick[]> {
 	const picks = await Promise.all(
-		FAMOUS_ROUTES.map(async (route): Promise<RoutePick | null> => {
-			const geometry = await loadGeometry(route.slug);
-			if (!geometry) return null;
-			const status = await routeStatus(incidents, geometry, date);
+		FAMOUS_ROUTES.map(async (route): Promise<RoutePick> => {
+			const status = await routeStatus(incidents, route.id, date);
 			const own = regions.filter((r) => route.regions.includes(r.regionId));
 			const worst = own.reduce<RegionPick | undefined>(
 				(a, r) => (!a || score(r.summary, 0, false) > score(a.summary, 0, false) ? r : a),
@@ -94,5 +92,5 @@ export async function rankRoutes(
 			};
 		})
 	);
-	return picks.filter((p): p is RoutePick => p !== null).sort((a, b) => a.score - b.score);
+	return picks.sort((a, b) => a.score - b.score);
 }

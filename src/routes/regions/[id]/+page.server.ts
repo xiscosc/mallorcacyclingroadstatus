@@ -1,4 +1,3 @@
-import { CLIMBS, FAMOUS_ROUTES } from '$lib/famous-routes';
 import { regionById } from '$lib/regions';
 import { contentContext } from '$lib/server/content';
 import { roadsStatus } from '$lib/server/status';
@@ -20,8 +19,6 @@ export const load: PageServerLoad = async (event) => {
 		notes: snapshot.notes,
 		generatedAt: snapshot.generatedAt,
 		spotName: spot.name,
-		days: await forecastDays(spot, ctx),
-		routes: FAMOUS_ROUTES.filter((r) => r.regions.includes(region.id)).map((r) => r.slug),
-		climbs: CLIMBS.filter((c) => c.region === region.id).map((c) => c.slug)
+		days: await forecastDays(spot, ctx)
 	};
 };

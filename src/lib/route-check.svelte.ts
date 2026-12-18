@@ -9,7 +9,7 @@ import {
 import { buildProfile } from './elevation';
 import type { RouteLine } from './geo';
 import { inArea } from './area';
-import { famousRoute, loadGeometry, routeName } from './famous-routes';
+import { catalogTrack, loadCatalogGpx, trackName, type CatalogTrack } from './famous-routes';
 import { densify, DENSIFY_M, type StoredShare } from './share';
 import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
@@ -43,19 +43,15 @@ function komootFailure(status: number, message: string | undefined): Failure {
 	return 'other';
 }
 
-/**
- * Reactive checker that takes a GPX file (soon: also a remote tour URL),
- * parses it, and flags incidents that intersect the track. Expose the returned
- * object to child components via props.
- */
+/** Shared map, elevation and closure state for uploaded and built-in tracks. */
 export function createRouteChecker(getIncidents: () => Incident[]) {
-	let track = $state<ParsedGpx | null>(null);
+	let track = $state.raw<ParsedGpx | null>(null);
 	let affected = $state<Incident[] | null>(null);
 	let busOnly = $state<Incident[] | null>(null);
 	/** Set when the checked route came from Strava, so the UI can link back to it. */
 	let stravaRouteId = $state<string | null>(null);
 	/** Set when the checked route is one of the built-in famous routes. */
-	let famousSlug = $state<string | null>(null);
+	let selectedTrack = $state.raw<CatalogTrack | null>(null);
 	/** A Strava route opened from someone's share: checked, but not drawn (Strava API terms). */
 	let routeHidden = $state(false);
 	let error = $state<string | null>(null);
@@ -232,24 +228,24 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	}
 
 	/** One of the built-in famous routes (`$lib/famous-routes`). */
-	function loadFamous(slug: string): Promise<void> {
+	function loadFamous(id: string): Promise<void> {
 		return runCheck(
 			'famous',
 			{ failure: 'other', message: m.error_unexpected_response() },
 			async () => {
-				const route = famousRoute(slug);
-				const geometry = route && (await loadGeometry(slug));
-				if (!route || !geometry) throw new RouteCheckError('other', m.error_unexpected_response());
+				const route = catalogTrack(id);
+				if (!route) throw new RouteCheckError('other', m.error_unexpected_response());
 				// Stored simplified like shares: refill so the point-based check can't skip a closure.
-				await checkTrack({ name: routeName(route), ...densify(geometry, DENSIFY_M) });
-				famousSlug = slug;
+				const geometry = parseGpx(await loadCatalogGpx(id));
+				await checkTrack({ name: trackName(route), ...densify(geometry, DENSIFY_M) });
+				selectedTrack = route;
 			}
 		);
 	}
 
 	function clear(): void {
 		track = null;
-		famousSlug = null;
+		selectedTrack = null;
 		affected = null;
 		busOnly = null;
 		stravaRouteId = null;
@@ -278,8 +274,8 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		get routeHidden() {
 			return routeHidden;
 		},
-		get famousSlug() {
-			return famousSlug;
+		get selectedTrack() {
+			return selectedTrack;
 		},
 		get isProcessing() {
 			return isProcessing;

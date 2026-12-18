@@ -1,5 +1,5 @@
 import { gpx as gpxToGeoJson } from '@tmcw/togeojson';
-import { heightOrNull, withHeights, type Heights } from './geo';
+import { heightOrNull, withHeights, type Heights, type LngLat } from './geo';
 import pointToLineDistance from '@turf/point-to-line-distance';
 import { lineString } from '@turf/helpers';
 import type { Feature, LineString } from 'geojson';
@@ -21,6 +21,10 @@ export function parseGpx(text: string): ParsedGpx {
 	if (doc.querySelector('parsererror')) {
 		throw new Error('Invalid GPX: XML parse error');
 	}
+	return parseGpxDocument(doc);
+}
+
+export function parseGpxDocument(doc: Parameters<typeof gpxToGeoJson>[0]): ParsedGpx {
 	const fc = gpxToGeoJson(doc);
 	const coords: [number, number][] = [];
 	const elevations: Heights = [];
@@ -64,6 +68,31 @@ function bboxOverlaps(a: Bbox, b: Bbox, padDeg: number): boolean {
 	);
 }
 
+// On a long ride most points are far from the closure. Only run the geodesic
+// distance calculation for nearby sections. Adjacent sections share an endpoint.
+function nearRoad(lines: LngLat[][], toleranceMeters: number) {
+	const segments = 16;
+	// A degree of longitude spans over 80 km across Mallorca.
+	const pad = toleranceMeters / 80_000 + 0.00001;
+	const sections = lines.flatMap((line) => {
+		const parts = [];
+		for (let i = 0; i < line.length - 1; i += segments) {
+			const points = line.slice(i, i + segments + 1);
+			parts.push({ bounds: bboxOf(points), path: lineString(points) });
+		}
+		return parts;
+	});
+	return (point: LngLat) => {
+		const [x, y] = point;
+		for (const { bounds, path } of sections) {
+			const [west, south, east, north] = bounds;
+			if (x < west - pad || x > east + pad || y < south - pad || y > north + pad) continue;
+			if (pointToLineDistance(point, path, { units: 'meters' }) <= toleranceMeters) return true;
+		}
+		return false;
+	};
+}
+
 function isIncidentAffected(
 	track: ParsedGpx,
 	trackLine: Feature<LineString>,
@@ -77,18 +106,12 @@ function isIncidentAffected(
 	if (incident.location) allPoints.push(incident.location);
 	if (allPoints.length === 0) return false;
 	if (!bboxOverlaps(trackBbox, bboxOf(allPoints), padDeg)) return false;
-	for (const line of lines) {
-		const ls = lineString(line);
-		for (const pt of track.coordinates) {
-			const d = pointToLineDistance(pt, ls, { units: 'meters' });
-			if (d <= toleranceMeters) return true;
-		}
-	}
+	if (lines.length) return track.coordinates.some(nearRoad(lines, toleranceMeters));
 	// PK markers come with an anchor point and no stretch — a route running past the
 	// marker still has to be flagged. Measure the marker against the track *line*, not
 	// against its vertices: consecutive GPX points sit tens of meters apart, so a route
 	// can pass straight over the marker without sampling a vertex near it.
-	if (lines.length === 0 && incident.location) {
+	if (incident.location) {
 		return (
 			pointToLineDistance(incident.location, trackLine, { units: 'meters' }) <= toleranceMeters
 		);
@@ -138,11 +161,11 @@ export function incidentSpans(
 	incident: Incident,
 	toleranceMeters = 25
 ): TrackSpan[] {
-	const lines = incident.coordinates.filter((line) => line.length >= 2).map((l) => lineString(l));
-	const near = (pt: [number, number]) =>
-		lines.length
-			? lines.some((ls) => pointToLineDistance(pt, ls, { units: 'meters' }) <= toleranceMeters)
-			: !!incident.location && distanceMeters(pt, incident.location) <= toleranceMeters * 4;
+	const lines = incident.coordinates.filter((line) => line.length >= 2);
+	const near = lines.length
+		? nearRoad(lines, toleranceMeters)
+		: (pt: LngLat) =>
+				!!incident.location && distanceMeters(pt, incident.location) <= toleranceMeters * 4;
 	const spans: TrackSpan[] = [];
 	track.coordinates.forEach((pt, i) => {
 		if (!near(pt)) return;

@@ -12,6 +12,7 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Download from '@lucide/svelte/icons/download';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Mountain from '@lucide/svelte/icons/mountain';
 	import RouteWeather from '$lib/components/route-weather.svelte';
@@ -111,12 +112,16 @@
 
 	// A famous route has its own page: share that instead of saving a copy.
 	function share() {
-		const slug = checker.famousSlug;
-		if (!slug) {
+		const track = checker.selectedTrack;
+		if (!track) {
 			shareOpen = true;
 			return;
 		}
-		const url = `${page.url.origin}${resolve('/routes/[slug]', { slug })}`;
+		const path =
+			'family' in track
+				? resolve('/routes/[slug]', { slug: track.slug })
+				: resolve('/climbs/[slug]', { slug: track.slug });
+		const url = new URL(path, page.url.origin).href;
 		navigator.share({ title: checker.track?.name, text: statusText, url }).catch(() => {});
 	}
 
@@ -220,6 +225,11 @@
 					View on Strava
 					<ExternalLink class="size-3" />
 				</a>
+			{/if}
+			{#if checker.selectedTrack}
+				<Button href="/routes/{checker.selectedTrack.id}.gpx" variant="outline" size="xs" download>
+					<Download />{m.route_download_gpx()}
+				</Button>
 			{/if}
 			{#if canShare}
 				<Button variant="outline" size="xs" onclick={share} class="text-foreground">
@@ -330,6 +340,9 @@
 			</div>
 		{/if}
 
+		{#if checker.selectedTrack}
+			<p class="mt-3 text-[10px] text-muted-foreground">{m.routes_data_credit()}</p>
+		{/if}
 		{#if checker.stravaRouteId}
 			<PoweredByStrava class="mt-3 justify-end" />
 		{/if}
