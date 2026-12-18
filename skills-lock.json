@@ -1,20 +1,33 @@
 {
-	"version": 1,
-	"skills": {
-		"shadcn-svelte": {
-			"source": "vercel-labs/json-render",
-			"sourceType": "github",
-			"computedHash": "fcb9b65f29baf8a2e03960d37bceff6a71203aeb962105cf6f78c697c71efc3c"
-		},
-		"svelte-code-writer": {
-			"source": "sveltejs/ai-tools",
-			"sourceType": "github",
-			"computedHash": "c0e2cce9855f8e312cbb0a05aef164b4659c672d7723e4e598ffa6bc94890542"
-		},
-		"svelte-core-bestpractices": {
-			"source": "sveltejs/ai-tools",
-			"sourceType": "github",
-			"computedHash": "bec11e369679027edf9d4acbe6d9788f8da33dc14b48b874f231d3ba13705324"
-		}
-	}
+  "skills": {
+    "clean-code": {
+      "commit": "d09d0c647a932c5200b3dc71d1b94e0c33f08b51",
+      "computedHash": "12447e66c9334fa608ab29b45ea8076770590d1ccbf2ee705c24cdf24496643d",
+      "skillPath": "skills/clean-code/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
+    "shadcn-svelte": {
+      "commit": "49cf157ba71c2d4f01a9559f24504d9820f1d830",
+      "computedHash": "5c555d6eb63b54cad64ee864a3684853c305729b9102ec366671f9c45fa91736",
+      "skillPath": "skills/shadcn-svelte/SKILL.md",
+      "source": "vercel-labs/json-render",
+      "sourceType": "github"
+    },
+    "svelte-code-writer": {
+      "commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
+      "computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
+      "skillPath": "tools/skills/svelte-code-writer/SKILL.md",
+      "source": "sveltejs/ai-tools",
+      "sourceType": "github"
+    },
+    "svelte-core-bestpractices": {
+      "commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
+      "computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
+      "skillPath": "tools/skills/svelte-core-bestpractices/SKILL.md",
+      "source": "sveltejs/ai-tools",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
 }
