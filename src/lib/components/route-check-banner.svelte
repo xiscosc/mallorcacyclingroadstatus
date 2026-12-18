@@ -13,6 +13,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Share2 from '@lucide/svelte/icons/share-2';
+	import Mountain from '@lucide/svelte/icons/mountain';
 	import ShareDialog from '$lib/components/share-dialog.svelte';
 	import { page } from '$app/state';
 	import { Input } from '$lib/components/ui/input';
@@ -26,12 +27,18 @@
 	let {
 		checker,
 		notes,
-		turnstileSiteKey
+		turnstileSiteKey,
+		altitudeOpen = $bindable(true)
 	}: {
 		checker: RouteChecker;
 		notes: Record<string, Note>;
 		turnstileSiteKey: string;
+		/** Whether the altitude panel by the map is open; the banner can reopen it. */
+		altitudeOpen?: boolean;
 	} = $props();
+
+	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
+	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 
 	const VISIBLE_EVENTS = 3;
 	let expanded = $state(false);
@@ -181,6 +188,26 @@
 			{/if}
 			{statusText}
 		</p>
+		{#if checker.profile}
+			{@const p = checker.profile}
+			<p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+				<span><strong class="text-foreground">{nf1.format(p.distanceM / 1000)}</strong> km</span>
+				<span>↑ <strong class="text-foreground">{nf.format(p.gainM)}</strong> m</span>
+				<span>
+					{m.altitude_highest()} <strong class="text-foreground">{nf.format(p.maxM)}</strong> m
+				</span>
+				{#if !altitudeOpen}
+					<button
+						type="button"
+						onclick={() => (altitudeOpen = true)}
+						class="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"
+					>
+						<Mountain class="size-3.5" />
+						{m.altitude_show()}
+					</button>
+				{/if}
+			</p>
+		{/if}
 		<div class="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
 			{#if checker.routeHidden}
 				<span class="basis-full text-xs opacity-80">{m.share_strava_disclaimer()}</span>

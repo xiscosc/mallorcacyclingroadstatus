@@ -6,6 +6,7 @@
 	import { createRouteChecker } from '$lib/route-check.svelte';
 	import RouteCheckMenu from '$lib/components/route-check-menu.svelte';
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
+	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
 	import { DateTime } from 'luxon';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$app/paths';
@@ -26,6 +27,7 @@
 	});
 
 	const checker = createRouteChecker(() => incidents);
+	let altitudeOpen = $state(true);
 
 	// A share link carries the route in its params: check it against today's incidents.
 	onMount(() => {
@@ -66,7 +68,12 @@
 				stravaToken={data.stravaToken}
 				stravaAthleteId={data.stravaAthleteId}
 			/>
-			<RouteCheckBanner {checker} notes={data.notes} turnstileSiteKey={data.turnstileSiteKey} />
+			<RouteCheckBanner
+				{checker}
+				notes={data.notes}
+				turnstileSiteKey={data.turnstileSiteKey}
+				bind:altitudeOpen
+			/>
 			<div class="mt-auto">
 				<IslandLinks />
 				<footer class="flex flex-col gap-2 border-t pt-3 text-[11px] text-muted-foreground">
@@ -101,10 +108,16 @@
 		</div>
 	</aside>
 
-	<div
-		class="relative h-[clamp(21rem,calc(100svh-24rem),34rem)] min-w-0 shrink-0 md:h-auto md:flex-1"
-	>
-		<CyclingMap {checker} {incidents} notes={data.notes} />
-		<CookieConsent />
+	<div class="relative min-w-0 shrink-0 md:flex md:flex-1 md:flex-col">
+		<div class="relative h-[clamp(21rem,calc(100svh-24rem),34rem)] md:h-auto md:flex-1">
+			<CyclingMap {checker} {incidents} notes={data.notes} />
+			<CookieConsent />
+		</div>
+		<AltitudeVisualizer
+			{checker}
+			notes={data.notes}
+			bind:open={altitudeOpen}
+			class="rounded-none md:absolute md:right-16 md:bottom-5 md:left-5 md:z-10 md:rounded-[10px]"
+		/>
 	</div>
 </main>

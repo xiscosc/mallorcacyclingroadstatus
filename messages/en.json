@@ -135,5 +135,15 @@
 	"cookie_consent_text": "We use cookies for browsing metrics.",
 	"cookie_consent_more": "Learn more",
 	"cookie_consent_accept": "Accept",
-	"cookie_consent_decline": "Decline"
+	"cookie_consent_decline": "Decline",
+	"altitude_title": "Altitude",
+	"altitude_highest": "Top",
+	"altitude_expand": "Taller chart",
+	"altitude_shrink": "Smaller chart",
+	"altitude_hide": "Hide altitude",
+	"altitude_show": "Show altitude",
+	"altitude_chart_label": "Altitude profile: {km} km, {gain} m of climbing, top at {max} m",
+	"altitude_grade": "Grade",
+	"altitude_climbs": "Climbs ({count})",
+	"altitude_climb_row": "From km {from}: {length} km at {avg} % (max {max} %), +{gain} m to {top} m"
 }

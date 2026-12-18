@@ -135,5 +135,15 @@
 	"cookie_consent_text": "Feim servir galetes per a mètriques de navegació.",
 	"cookie_consent_more": "Més informació",
 	"cookie_consent_accept": "Acceptar",
-	"cookie_consent_decline": "Rebutjar"
+	"cookie_consent_decline": "Rebutjar",
+	"altitude_title": "Altimetria",
+	"altitude_highest": "Màx.",
+	"altitude_expand": "Gràfic més alt",
+	"altitude_shrink": "Gràfic més baix",
+	"altitude_hide": "Amaga l'altimetria",
+	"altitude_show": "Mostra l'altimetria",
+	"altitude_chart_label": "Perfil d'altitud: {km} km, {gain} m de desnivell, màxim a {max} m",
+	"altitude_grade": "Pendent",
+	"altitude_climbs": "Pujades ({count})",
+	"altitude_climb_row": "Des del km {from}: {length} km al {avg} % (màx. {max} %), +{gain} m fins a {top} m"
 }

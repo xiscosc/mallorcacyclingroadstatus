@@ -135,5 +135,15 @@
 	"cookie_consent_text": "Usamos cookies para métricas de navegación.",
 	"cookie_consent_more": "Más información",
 	"cookie_consent_accept": "Aceptar",
-	"cookie_consent_decline": "Rechazar"
+	"cookie_consent_decline": "Rechazar",
+	"altitude_title": "Altimetría",
+	"altitude_highest": "Máx.",
+	"altitude_expand": "Gráfico más alto",
+	"altitude_shrink": "Gráfico más bajo",
+	"altitude_hide": "Ocultar altimetría",
+	"altitude_show": "Mostrar altimetría",
+	"altitude_chart_label": "Perfil de altitud: {km} km, {gain} m de desnivel, máximo a {max} m",
+	"altitude_grade": "Pendiente",
+	"altitude_climbs": "Subidas ({count})",
+	"altitude_climb_row": "Desde el km {from}: {length} km al {avg} % (máx. {max} %), +{gain} m hasta {top} m"
 }

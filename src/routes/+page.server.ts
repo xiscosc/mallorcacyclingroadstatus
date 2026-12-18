@@ -42,7 +42,7 @@ export const actions: Actions = {
 		if (!parsed) return fail(400, { error: 'Not a valid Komoot tour URL' });
 		try {
 			const tour = await fetchKomootTour(parsed.tourId, parsed.shareToken, { fetch });
-			return { name: tour.name, coordinates: tour.coordinates };
+			return { name: tour.name, coordinates: tour.coordinates, elevations: tour.elevations };
 		} catch (err) {
 			return fail(502, { error: err instanceof Error ? err.message : 'Komoot fetch failed' });
 		}

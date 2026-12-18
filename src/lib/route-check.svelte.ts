@@ -1,5 +1,12 @@
 import { deserialize } from '$app/forms';
-import { parseGpx, findAffectedIncidents, type ParsedGpx } from './gpx';
+import {
+	parseGpx,
+	findAffectedIncidents,
+	incidentSpans,
+	type ParsedGpx,
+	type TrackSpan
+} from './gpx';
+import { buildProfile } from './elevation';
 import { densify, DENSIFY_M, type StoredShare } from './share';
 import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
@@ -56,6 +63,8 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	let isProcessing = $state(false);
 	/** `yyyy-MM-dd` the rider picked; empty means any day. Filters the banner and the map. */
 	let rideDate = $state('');
+	/** Track point under the rider's cursor, on the altitude chart or the map; shared by both. */
+	let hoverIndex = $state<number | null>(null);
 	/** Where the current route came from, and whether its date was picked yet (analytics only). */
 	let source: RouteSource | null = null;
 	let datePicked = false;
@@ -64,6 +73,21 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		// Rebuilt by `$derived` on every change and never mutated, so a plain Set is enough.
 		new Set([...(affected?.map((i) => i.id) ?? []), ...(busOnly?.map((i) => i.id) ?? [])])
 	);
+
+	// Hidden routes (Strava shares) show no profile: it would be Strava data shown to someone else.
+	const profile = $derived(track && !routeHidden ? buildProfile(track) : null);
+
+	/** Where each hit sits along the track, for the altitude chart's closure bands. */
+	const spans = $derived.by(() => {
+		if (!track || !profile) return [];
+		const parsed = track;
+		return [...(affected ?? []), ...(busOnly ?? [])].map(
+			(incident): { incident: Incident; spans: TrackSpan[] } => ({
+				incident,
+				spans: incidentSpans(parsed, incident)
+			})
+		);
+	});
 
 	const onRideDate = (inc: Incident) => {
 		if (!rideDate) return true;
@@ -169,8 +193,12 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		if (result.type !== 'success' || !result.data) {
 			throw new RouteCheckError('other', m.error_unexpected_response());
 		}
-		const data = result.data as { name?: string; coordinates: [number, number][] };
-		return { name: data.name, coordinates: data.coordinates };
+		const data = result.data as {
+			name?: string;
+			coordinates: [number, number][];
+			elevations?: (number | null)[];
+		};
+		return { name: data.name, coordinates: data.coordinates, elevations: data.elevations };
 	}
 
 	function loadStrava(url: string, accessToken: string): Promise<void> {
@@ -209,10 +237,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 			async () => {
 				if (!shared) throw new RouteCheckError('expired_share', m.error_invalid_share_link());
 				// Shares hold a simplified route: refill it so the point-based check can't skip a closure.
-				await checkTrack({
-					name: shared.name,
-					coordinates: densify(shared.coordinates, DENSIFY_M)
-				});
+				await checkTrack({ name: shared.name, ...densify(shared, DENSIFY_M) });
 				rideDate = shared.date ?? '';
 				stravaRouteId = shared.strava?.routeId ?? null;
 				routeHidden = !!shared.strava;
@@ -227,6 +252,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		stravaRouteId = null;
 		routeHidden = false;
 		rideDate = '';
+		hoverIndex = null;
 		error = null;
 	}
 
@@ -254,6 +280,18 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		},
 		get affectedIds() {
 			return affectedIds;
+		},
+		get profile() {
+			return profile;
+		},
+		get spans() {
+			return spans;
+		},
+		get hoverIndex() {
+			return hoverIndex;
+		},
+		set hoverIndex(value: number | null) {
+			hoverIndex = value;
 		},
 		get rideDate() {
 			return rideDate;
