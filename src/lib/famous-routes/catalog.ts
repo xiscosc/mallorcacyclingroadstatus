@@ -87,7 +87,7 @@ export const FAMOUS_ROUTE_DEFS: FamousRouteDef[] = [
 		'randa-south',
 		'palma',
 		['pla-central', 'south-migjorn'],
-		['Ma-5010', 'Ma-5017', 'Ma-5040']
+		['Ma-5010', 'Ma-5017', 'Ma-5018', 'Ma-5040']
 	),
 	route('sant-salvador', 'felanitx', ['migjorn-southeast'], ['Ma-4011', 'Ma-4010', 'Ma-4012']),
 	route('south-coast', 'palma', ['south-migjorn'], ['Ma-6014', 'Ma-6100', 'Ma-6110']),
@@ -138,6 +138,5 @@ export const CLIMB_DEFS: ClimbDef[] = [
 		roads: ['Ma-4011'],
 		region: 'migjorn-southeast'
 	},
-	{ slug: 'randa', name: 'Randa', roads: ['Ma-5017'], region: 'south-migjorn' },
 	{ slug: 'cura', name: 'Santuari de Cura', roads: ['Ma-5018'], region: 'south-migjorn' }
 ];

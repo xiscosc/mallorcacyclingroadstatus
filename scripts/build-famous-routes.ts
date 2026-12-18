@@ -49,9 +49,10 @@ const P = {
 	felanitx: [3.1478, 39.4697],
 	porreres: [3.0233, 39.5128],
 	llucmajor: [2.8908, 39.4903],
-	randa: [2.9045, 39.5149],
-	cura: [2.9158, 39.5249],
-	randaFoot: [2.8951, 39.4994],
+	// Randa village, where the Ma-5018 up to Cura leaves the Ma-5017 (OSM).
+	randaVillage: [2.915648, 39.526393],
+	// Santuari de Cura, the top of the Puig de Randa (OSM).
+	santuariCura: [2.92704, 39.52725],
 	algaida: [2.8933, 39.5594],
 	campos: [3.0178, 39.4308],
 	colonia: [2.9992, 39.3167],
@@ -127,12 +128,30 @@ const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
 		P.valldemossa,
 		P.palma
 	],
-	'randa-from-palma': [P.palma, P.llucmajor, P.cura, P.algaida, P.palma],
-	'randa-from-felanitx': [P.felanitx, P.porreres, P.cura, P.porreres, P.felanitx],
+	'randa-from-palma': [
+		P.palma,
+		P.llucmajor,
+		P.randaVillage,
+		P.santuariCura,
+		P.randaVillage,
+		P.algaida,
+		P.palma
+	],
+	'randa-from-felanitx': [
+		P.felanitx,
+		P.porreres,
+		P.randaVillage,
+		P.santuariCura,
+		P.randaVillage,
+		P.porreres,
+		P.felanitx
+	],
 	'randa-south-from-palma': [
 		P.palma,
 		P.llucmajor,
-		P.randa,
+		P.randaVillage,
+		P.santuariCura,
+		P.randaVillage,
 		P.porreres,
 		P.campos,
 		P.llucmajor,
@@ -163,8 +182,7 @@ const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
 	'coll-d-orient': [P.alaro, P.collOrient],
 	valldemossa: [P.esgleieta, P.valldemossa],
 	'sant-salvador': [P.felanitx, P.santSalvador],
-	randa: [P.randaFoot, P.randa],
-	cura: [P.randaFoot, P.cura]
+	cura: [P.randaVillage, P.santuariCura]
 };
 
 const EXCLUDED_HIGHWAYS = new Set(['motorway', 'motorway_link', 'footway']);

@@ -26,15 +26,16 @@
 		group?: RouteStart | 'climbs';
 	} = $props();
 
-	// A route opened from a link may start outside the home tabs: show its tab too.
-	/** The rest are on /routes, behind "See more routes". */
+	/** The rest are on /routes and /climbs, behind "See more routes" and "See all climbs". */
 	const HOME_ROUTES_PER_START = 4;
+	const HOME_CLIMBS = 5;
+	// A route opened from a link may start outside the home tabs: show its tab too.
 	const starts = $derived(
 		group === 'climbs' || HOME_STARTS.includes(group) ? HOME_STARTS : [...HOME_STARTS, group]
 	);
 	const tracks = $derived(
 		group === 'climbs'
-			? CLIMBS
+			? CLIMBS.slice(0, HOME_CLIMBS)
 			: FAMOUS_ROUTES.filter((track) => track.start === group).slice(0, HOME_ROUTES_PER_START)
 	);
 	const buttonClass =
