@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import Footprints from '@lucide/svelte/icons/footprints';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
 	/** Race page on our partner Mallorca Runs, shown as a chip rather than a plain source link. */
@@ -16,7 +15,7 @@
 		className
 	]}
 >
-	<Footprints class="size-3.5 shrink-0" />
+	<img src="/partners/mallorcaruns.svg" alt="" width="16" height="16" class="shrink-0" />
 	{m.mallorca_runs_link()}
 	<ExternalLink class="size-3 shrink-0 opacity-60" />
 </a>
