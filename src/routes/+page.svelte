@@ -89,8 +89,13 @@
 			</a>
 		</div>
 
+		<!-- On phones the sheet tucks its rounded top over the altitude panel's padding, so the
+		     corners sit on the panel instead of showing the page background beside it. -->
 		<div
-			class="order-last flex flex-1 flex-col gap-5 rounded-t-2xl bg-background px-4 pt-4 pb-3 md:gap-6 md:rounded-none md:px-0 md:pt-6 md:pb-5"
+			class={[
+				'order-last flex flex-1 flex-col gap-5 rounded-t-2xl bg-background px-4 pt-4 pb-3 md:gap-6 md:rounded-none md:px-0 md:pt-6 md:pb-5',
+				checker.profile && 'relative z-[1] max-md:-mt-4'
+			]}
 		>
 			<RouteCheckMenu
 				{checker}
@@ -158,14 +163,17 @@
 			<CookieConsent />
 		</div>
 		<div
-			class="md:absolute md:right-16 md:bottom-5 md:left-5 md:z-10"
+			class={[
+				'md:absolute md:right-16 md:bottom-5 md:left-5 md:z-10',
+				checker.profile && 'max-md:bg-card max-md:pb-4'
+			]}
 			bind:clientHeight={overlayHeight}
 		>
 			<AltitudeVisualizer
 				{checker}
 				notes={data.notes}
 				bind:open={altitudeOpen}
-				class="rounded-none md:rounded-[10px]"
+				class="rounded-none max-md:shadow-none md:rounded-[10px]"
 			/>
 		</div>
 	</div>

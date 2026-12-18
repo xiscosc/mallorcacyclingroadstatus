@@ -10,7 +10,7 @@
 </script>
 
 <header
-	class="flex items-center gap-2 bg-background px-4 py-2 md:gap-3 md:border-b md:px-0 md:py-6"
+	class="flex items-center gap-3.5 bg-background px-5 pt-4 pb-3 md:gap-3 md:border-b md:px-0 md:py-6"
 >
 	<img
 		class="size-11 shrink-0 scale-[1.34] [mask-image:radial-gradient(ellipse,black_54%,transparent_71%)] md:size-16 dark:scale-100 dark:rounded-full dark:[mask-image:none]"
