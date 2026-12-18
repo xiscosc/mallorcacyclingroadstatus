@@ -27,11 +27,15 @@
 	} = $props();
 
 	// A route opened from a link may start outside the home tabs: show its tab too.
+	/** The rest are on /routes, behind "See more routes". */
+	const HOME_ROUTES_PER_START = 4;
 	const starts = $derived(
 		group === 'climbs' || HOME_STARTS.includes(group) ? HOME_STARTS : [...HOME_STARTS, group]
 	);
 	const tracks = $derived(
-		group === 'climbs' ? CLIMBS : FAMOUS_ROUTES.filter((track) => track.start === group)
+		group === 'climbs'
+			? CLIMBS
+			: FAMOUS_ROUTES.filter((track) => track.start === group).slice(0, HOME_ROUTES_PER_START)
 	);
 	const buttonClass =
 		'flex-1 rounded-md py-2 text-xs font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm';
