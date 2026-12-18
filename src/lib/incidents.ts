@@ -101,6 +101,10 @@ export function isMallorcaRunsUrl(url: string | undefined): boolean {
 	}
 }
 
+/** Whether an incident is over by `now` (epoch ms); one with no end date never is. */
+export const hasEnded = (inc: Incident, now = Date.now()) =>
+	!!inc.endDate && inc.endDate.getTime() < now;
+
 /**
  * Whether an incident affects riders on `date` (`yyyy-MM-dd`, Madrid). Weekday-only closures
  * skip weekends; public holidays aren't known, so those still count.

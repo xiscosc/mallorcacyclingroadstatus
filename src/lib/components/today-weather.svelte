@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { SpotWeather } from '$lib/weather';
 	import WeatherIcon from '$lib/components/weather-icon.svelte';
 	import Wind from '$lib/components/wind.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { regionById, regionName } from '$lib/regions';
 	import { resolve } from '$app/paths';
 	import Droplets from '@lucide/svelte/icons/droplets';
@@ -11,8 +11,6 @@
 
 	let { weather, pick }: { weather: Promise<SpotWeather[]>; pick: Promise<string | null> } =
 		$props();
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
-	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 </script>
 
 {#await weather then spots}
@@ -31,14 +29,14 @@
 							<span class="min-w-0 flex-1 truncate font-medium">{spot.name}</span>
 							<WeatherIcon symbol={summary.symbol} class="size-4 shrink-0" />
 							<span class="w-14 text-right whitespace-nowrap">
-								<strong>{nf.format(summary.tempMaxC)}°</strong>
-								<span class="text-muted-foreground">{nf.format(summary.tempMinC)}°</span>
+								<strong>{formatWhole(summary.tempMaxC)}°</strong>
+								<span class="text-muted-foreground">{formatWhole(summary.tempMinC)}°</span>
 							</span>
 							{#if summary.precipMm > 0}
 								<span
 									class="inline-flex items-center gap-0.5 whitespace-nowrap text-muted-foreground"
 								>
-									<Droplets class="size-3" aria-hidden="true" />{nf1.format(summary.precipMm)}
+									<Droplets class="size-3" aria-hidden="true" />{formatOneDecimal(summary.precipMm)}
 								</span>
 							{/if}
 							<span class="w-24 text-right"

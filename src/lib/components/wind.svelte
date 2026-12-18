@@ -1,12 +1,11 @@
 <script lang="ts">
+	import { formatWhole } from '$lib/format';
 	import { compass } from '$lib/weather';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 
 	/** Wind speed (km/h) and the direction it blows from; the arrow points where it blows to. */
 	let { kmh, from, gust }: { kmh: number; from: number; gust?: number } = $props();
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
 </script>
 
 <span
@@ -18,8 +17,8 @@
 		style="transform: rotate({from + 180}deg)"
 		aria-hidden="true"
 	/>
-	<span>{nf.format(kmh)} km/h {compass(from)}</span>
+	<span>{formatWhole(kmh)} km/h {compass(from)}</span>
 	{#if gust !== undefined}
-		<span class="text-muted-foreground">({m.weather_gusts({ kmh: nf.format(gust) })})</span>
+		<span class="text-muted-foreground">({m.weather_gusts({ kmh: formatWhole(gust) })})</span>
 	{/if}
 </span>

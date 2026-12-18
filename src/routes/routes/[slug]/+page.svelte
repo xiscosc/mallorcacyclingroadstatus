@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatWhole } from '$lib/format';
 	import ContentPage from '$lib/components/content-page.svelte';
 	import StatusSummary from '$lib/components/status-summary.svelte';
 	import WeatherStrip from '$lib/components/weather-strip.svelte';
@@ -8,11 +9,11 @@
 	import RideDatePicker from '$lib/components/ride-date-picker.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { createRouteChecker } from '$lib/route-check.svelte';
+	import { hasEnded } from '$lib/incidents';
 	import { famousRoute, routeName, routeDescription } from '$lib/famous-routes';
 	import { regionById, regionName } from '$lib/regions';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { onMount } from 'svelte';
 	import MapIcon from '@lucide/svelte/icons/map';
 	import Download from '@lucide/svelte/icons/download';
@@ -21,11 +22,8 @@
 	let { data }: { data: PageData } = $props();
 	const route = $derived(famousRoute(data.slug)!);
 	const name = $derived(routeName(route));
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
 
-	const incidents = $derived(
-		data.incidents.filter((i) => !i.endDate || i.endDate.getTime() >= Date.now())
-	);
+	const incidents = $derived(data.incidents.filter((i) => !hasEnded(i)));
 	const checker = createRouteChecker(() => incidents);
 	onMount(() => {
 		checker.loadFamous(data.slug);
@@ -51,8 +49,8 @@
 	title={m.route_meta_title({ route: name })}
 	description={m.route_meta_description({
 		route: name,
-		km: nf.format(route.distanceM / 1000),
-		gain: nf.format(route.gainM)
+		km: formatWhole(route.distanceM / 1000),
+		gain: formatWhole(route.gainM)
 	})}
 	heading={m.route_heading({ route: name })}
 	lead={routeDescription(route)}
@@ -62,15 +60,15 @@
 	<dl class="flex flex-wrap gap-x-6 gap-y-1 pb-6 text-sm">
 		<div class="flex gap-1">
 			<dt class="text-muted-foreground">{m.climb_length()}</dt>
-			<dd class="font-semibold">{nf.format(route.distanceM / 1000)} km</dd>
+			<dd class="font-semibold">{formatWhole(route.distanceM / 1000)} km</dd>
 		</div>
 		<div class="flex gap-1">
 			<dt class="text-muted-foreground">{m.climb_gain()}</dt>
-			<dd class="font-semibold">{nf.format(route.gainM)} m</dd>
+			<dd class="font-semibold">{formatWhole(route.gainM)} m</dd>
 		</div>
 		<div class="flex gap-1">
 			<dt class="text-muted-foreground">{m.climb_top()}</dt>
-			<dd class="font-semibold">{nf.format(route.maxM)} m</dd>
+			<dd class="font-semibold">{formatWhole(route.maxM)} m</dd>
 		</div>
 		<div class="flex gap-1">
 			<dt class="text-muted-foreground">{m.route_roads()}</dt>

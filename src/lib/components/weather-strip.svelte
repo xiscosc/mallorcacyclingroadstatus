@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { DaySummary } from '$lib/weather';
 	import WeatherIcon from '$lib/components/weather-icon.svelte';
 	import { compass } from '$lib/weather';
@@ -9,8 +10,6 @@
 
 	/** The next days at a glance; `place` names where the forecast is for. */
 	let { days, place }: { days: DaySummary[]; place: string } = $props();
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
-	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 </script>
 
 {#if days.length}
@@ -38,14 +37,14 @@
 					<tr>
 						{#each days as d (d.date)}
 							<td class="px-1 py-0.5 whitespace-nowrap">
-								<strong>{nf.format(d.tempMaxC)}°</strong>
-								<span class="text-muted-foreground">{nf.format(d.tempMinC)}°</span>
+								<strong>{formatWhole(d.tempMaxC)}°</strong>
+								<span class="text-muted-foreground">{formatWhole(d.tempMinC)}°</span>
 							</td>
 						{/each}
 					</tr>
 					<tr class="text-muted-foreground">
 						{#each days as d (d.date)}
-							<td class="px-1 py-0.5 whitespace-nowrap">{nf1.format(d.precipMm)} mm</td>
+							<td class="px-1 py-0.5 whitespace-nowrap">{formatOneDecimal(d.precipMm)} mm</td>
 						{/each}
 					</tr>
 					<tr>
@@ -59,7 +58,7 @@
 									style="transform: rotate({d.windFrom + 180}deg)"
 									aria-hidden="true"
 								/>
-								{nf.format(d.windKmh)}
+								{formatWhole(d.windKmh)}
 							</td>
 						{/each}
 					</tr>

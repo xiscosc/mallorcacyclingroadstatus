@@ -1,6 +1,6 @@
 import { FAMOUS_ROUTES, loadGeometry } from '$lib/famous-routes';
 import { contentContext } from '$lib/server/content';
-import { routeStatus } from '$lib/server/status';
+import { brief, routeStatus } from '$lib/server/status';
 import { todayIso } from '$lib/weather';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -14,8 +14,8 @@ export const load: PageServerLoad = async (event) => {
 		routes: await Promise.all(
 			FAMOUS_ROUTES.map(async (r) => {
 				const geometry = await loadGeometry(r.slug);
-				const status = geometry ? await routeStatus(snapshot.incidents, geometry, date) : null;
-				return { slug: r.slug, today: status?.today.length ?? 0, blocked: !!status?.blocked };
+				const status = geometry && (await routeStatus(snapshot.incidents, geometry, date));
+				return { slug: r.slug, ...(status ? brief(status) : { today: 0, blocked: false }) };
 			})
 		)
 	};

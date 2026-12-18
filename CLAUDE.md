@@ -63,7 +63,7 @@ Two entry points feed a single reactive checker (`src/lib/route-check.svelte.ts`
 - **Komoot URL**: posted to the SvelteKit form action `?/komoot` in `+page.server.ts`. Komoot's API is CORS-blocked from browsers, so the fetch must run server-side. The action is gated by Cloudflare Turnstile (`verifyTurnstile`) — the client widget posts a token alongside the URL.
 - **Famous route**: `checker.loadFamous(slug)` (source `famous`), from the sidebar list (`famous-routes.svelte`), from `/?route=<slug>`, or on a route page. See _Famous routes_ below.
 
-A parsed route carries `elevations?: (number | null)[]`, one per coordinate (GPX `<ele>`, Komoot `alt`).
+A parsed route carries `elevations?: (number | null)[]`, one per coordinate (GPX `<ele>`, Komoot `alt`). The shared shape (`RouteLine`), `toXY` and the height helpers live in `src/lib/geo.ts`.
 
 `findAffectedIncidents` (in `gpx.ts`) does a bbox prefilter (with a meters→degrees pad) before per-track-point distance checks against each incident line via `@turf/point-to-line-distance`. Incidents with no line geometry fall back to measuring their `location` against the track _line_ — not against its vertices, which sit tens of meters apart and would let a route pass straight over a marker unflagged. Default tolerance 25 m. The loop yields to the event loop every 10 incidents to keep the spinner painting. `incidentSpans` gives the track index runs near each incident; the altitude chart draws them as closure bands.
 

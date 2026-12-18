@@ -42,52 +42,58 @@ type MetResponse = {
 /** ~1 km: enough for a ~9 km model, and it makes nearby requests share a cache entry. */
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Where to forecast; `altitude` in metres sharpens the temperature when known. */
+export type ForecastPoint = { lat: number; lon: number; altitude?: number };
+
 /** The forecast for a point, from the edge cache when it's still fresh. */
-export async function getForecast(
-	lat: number,
-	lon: number,
-	altitude: number | undefined,
-	ctx: Ctx
-): Promise<Forecast> {
-	const params = new URLSearchParams({ lat: String(round2(lat)), lon: String(round2(lon)) });
-	if (altitude !== undefined) params.set('altitude', String(Math.round(altitude)));
+export async function getForecast(point: ForecastPoint, ctx: Ctx): Promise<Forecast> {
+	const params = new URLSearchParams({
+		lat: String(round2(point.lat)),
+		lon: String(round2(point.lon))
+	});
+	if (point.altitude !== undefined) params.set('altitude', String(Math.round(point.altitude)));
 	const key = `${CACHE_PREFIX}?${params}`;
 
 	const cached = await ctx.cache?.match(key);
-	const freshUntil = Number(cached?.headers.get('x-fresh-until') ?? 0);
-	if (cached && freshUntil > Date.now()) return (await cached.json()) as Forecast;
-
-	const headers: Record<string, string> = { 'User-Agent': USER_AGENT };
-	const lastModified = cached?.headers.get('x-last-modified');
-	if (cached && lastModified) headers['If-Modified-Since'] = lastModified;
-	const res = await ctx.fetch(`${ENDPOINT}?${params}`, { headers });
-
-	let forecast: Forecast;
-	if (res.status === 304 && cached) {
-		forecast = (await cached.json()) as Forecast;
-	} else if (res.ok) {
-		forecast = normalize((await res.json()) as MetResponse);
-	} else if (cached) {
-		// MET is down or throttling us: an old forecast beats none.
+	if (cached && Number(cached.headers.get('x-fresh-until') ?? 0) > Date.now()) {
 		return (await cached.json()) as Forecast;
-	} else {
-		throw new Error(`MET Norway forecast failed (${res.status})`);
 	}
 
-	const expires = Date.parse(res.headers.get('Expires') ?? '');
-	const fresh = Math.max(Number.isFinite(expires) ? expires : 0, Date.now() + MIN_FRESH_MS);
+	const lastModified = cached?.headers.get('x-last-modified') || undefined;
+	const res = await ctx.fetch(`${ENDPOINT}?${params}`, {
+		headers: {
+			'User-Agent': USER_AGENT,
+			...(cached && lastModified && { 'If-Modified-Since': lastModified })
+		}
+	});
+
+	let forecast: Forecast;
+	if (res.status === 304 && cached) forecast = (await cached.json()) as Forecast;
+	else if (res.ok) forecast = normalize((await res.json()) as MetResponse);
+	// MET is down or throttling us: an old forecast beats none.
+	else if (cached) return (await cached.json()) as Forecast;
+	else throw new Error(`MET Norway forecast failed (${res.status})`);
+
 	await ctx.cache?.put(
 		key,
-		new Response(JSON.stringify(forecast), {
-			headers: {
-				'Content-Type': 'application/json',
-				'Cache-Control': `public, max-age=${KEEP_S}`,
-				'x-fresh-until': String(fresh),
-				'x-last-modified': res.headers.get('Last-Modified') ?? lastModified ?? ''
-			}
-		})
+		new Response(JSON.stringify(forecast), { headers: cacheHeaders(res, lastModified) })
 	);
 	return forecast;
+}
+
+/**
+ * Headers for the cached copy: fresh until MET's `Expires`, but at least `MIN_FRESH_MS` as their
+ * terms ask, and the `Last-Modified` to revalidate with.
+ */
+function cacheHeaders(res: Response, previousLastModified: string | undefined) {
+	const expires = Date.parse(res.headers.get('Expires') ?? '');
+	const freshUntil = Math.max(Number.isFinite(expires) ? expires : 0, Date.now() + MIN_FRESH_MS);
+	return {
+		'Content-Type': 'application/json',
+		'Cache-Control': `public, max-age=${KEEP_S}`,
+		'x-fresh-until': String(freshUntil),
+		'x-last-modified': res.headers.get('Last-Modified') ?? previousLastModified ?? ''
+	};
 }
 
 /** Converts a wind value to km/h using the unit MET declares for it. */
@@ -139,21 +145,17 @@ export function forecastSpots(
 	return Promise.all(
 		spots.map(async (spot) => ({
 			spot,
-			summary: await getForecast(spot.lat, spot.lon, undefined, ctx)
+			summary: await getForecast(spot, ctx)
 				.then((f) => summarizeDay(f, date))
 				.catch(() => null)
 		}))
 	);
 }
 
-/** Day-by-day summaries for a spot, from today, as far as the forecast reaches (≤ `days`). */
-export async function forecastDays(
-	spot: WeatherSpot,
-	days: number,
-	ctx: Ctx
-): Promise<DaySummary[]> {
+/** Day-by-day summaries for a spot, from today, as far as the forecast reaches (a week). */
+export async function forecastDays(spot: WeatherSpot, ctx: Ctx): Promise<DaySummary[]> {
 	try {
-		return summarizeDays(await getForecast(spot.lat, spot.lon, undefined, ctx), days);
+		return summarizeDays(await getForecast(spot, ctx));
 	} catch {
 		return [];
 	}

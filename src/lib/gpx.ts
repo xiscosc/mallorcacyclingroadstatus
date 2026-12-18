@@ -1,4 +1,5 @@
 import { gpx as gpxToGeoJson } from '@tmcw/togeojson';
+import { heightOrNull, withHeights, type Heights } from './geo';
 import pointToLineDistance from '@turf/point-to-line-distance';
 import { lineString } from '@turf/helpers';
 import type { Feature, LineString } from 'geojson';
@@ -9,7 +10,7 @@ export type ParsedGpx = {
 	/** Track points as [lng, lat]. */
 	coordinates: [number, number][];
 	/** Height in metres per track point (same index as `coordinates`), when the source has it. */
-	elevations?: (number | null)[];
+	elevations?: Heights;
 };
 
 type Bbox = [number, number, number, number]; // [minX, minY, maxX, maxY]
@@ -22,12 +23,12 @@ export function parseGpx(text: string): ParsedGpx {
 	}
 	const fc = gpxToGeoJson(doc);
 	const coords: [number, number][] = [];
-	const elevations: (number | null)[] = [];
+	const elevations: Heights = [];
 	let name: string | undefined;
 	// togeojson puts a GPX <ele> in the third coordinate slot.
 	const push = (c: number[]) => {
 		coords.push([c[0], c[1]]);
-		elevations.push(typeof c[2] === 'number' && Number.isFinite(c[2]) ? c[2] : null);
+		elevations.push(heightOrNull(c[2]));
 	};
 	for (const f of fc.features) {
 		if (!name && typeof f.properties?.name === 'string') name = f.properties.name;
@@ -40,11 +41,7 @@ export function parseGpx(text: string): ParsedGpx {
 		}
 	}
 	if (coords.length < 2) throw new Error('GPX contains no track points');
-	return {
-		name,
-		coordinates: coords,
-		...(elevations.some((e) => e !== null) && { elevations })
-	};
+	return { name, coordinates: coords, ...withHeights(elevations) };
 }
 
 function bboxOf(coords: [number, number][]): Bbox {

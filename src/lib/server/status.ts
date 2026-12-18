@@ -15,6 +15,12 @@ export type Status = {
 	upcoming: Incident[];
 };
 
+/** What a list entry shows: today's incident count and whether riders are blocked. */
+export const brief = (status: Status) => ({
+	today: status.today.length,
+	blocked: status.blocked
+});
+
 function split(incidents: Incident[], date: string): Status {
 	const day = DateTime.fromISO(date, { zone: 'Europe/Madrid' });
 	const horizon = day.plus({ days: UPCOMING_DAYS }).endOf('day').toJSDate();

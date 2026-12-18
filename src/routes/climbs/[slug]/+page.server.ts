@@ -18,7 +18,7 @@ export const load: PageServerLoad = async (event) => {
 		notes: snapshot.notes,
 		generatedAt: snapshot.generatedAt,
 		spotName: spot.name,
-		days: await forecastDays(spot, 7, ctx),
+		days: await forecastDays(spot, ctx),
 		// Famous routes that ride this climb's road.
 		routes: FAMOUS_ROUTES.filter((r) => def.roads.some((road) => r.roads.includes(road))).map(
 			(r) => r.slug

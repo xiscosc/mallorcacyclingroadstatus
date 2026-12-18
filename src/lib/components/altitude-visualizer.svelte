@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import type { IncidentNote as Note } from '$lib/incidents';
-	import { nearestIndex, type Profile } from '$lib/elevation';
+	import { nearestIndex, sampleIndexAt, type Profile, type Sample } from '$lib/elevation';
 	import { statusFor } from '$lib/incident-status';
 	import { theme } from '$lib/theme';
 	import { m } from '$lib/paraglide/messages';
@@ -46,10 +47,8 @@
 	const plotW = $derived(Math.max(0, width - M.left - M.right));
 	const plotH = $derived(height - M.top - M.bottom);
 
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
-	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
-	const km = (meters: number) => nf1.format(meters / 1000);
-	const pct = (grade: number) => nf1.format(grade * 100);
+	const km = (meters: number) => formatOneDecimal(meters / 1000);
+	const pct = (grade: number) => formatOneDecimal(grade * 100);
 
 	/** Round numbers for the y axis: at most four gridlines. */
 	function yDomain(p: Profile): { lo: number; hi: number; ticks: number[] } {
@@ -75,6 +74,11 @@
 		return { x, y, yTicks: ticks, xTicks };
 	});
 
+	type Scale = NonNullable<typeof scale>;
+	/** An SVG path point for a sample. */
+	const point = (sc: Scale, s: Sample) =>
+		`${sc.x(s.distanceM).toFixed(1)},${sc.y(s.elevationM).toFixed(1)}`;
+
 	/** One filled path per run of samples in the same grade band. */
 	const areas = $derived.by(() => {
 		if (!profile || !scale) return [];
@@ -85,9 +89,7 @@
 		for (let i = 1; i <= samples.length; i++) {
 			if (i < samples.length && band(samples[i].grade) === band(samples[from].grade)) continue;
 			const to = Math.min(i, samples.length - 1);
-			const pts = samples
-				.slice(from, to + 1)
-				.map((s) => `${scale.x(s.distanceM).toFixed(1)},${scale.y(s.elevationM).toFixed(1)}`);
+			const pts = samples.slice(from, to + 1).map((s) => point(scale, s));
 			const x0 = scale.x(samples[from].distanceM).toFixed(1);
 			const x1 = scale.x(samples[to].distanceM).toFixed(1);
 			out.push({
@@ -101,12 +103,7 @@
 	});
 
 	const outline = $derived(
-		profile && scale
-			? 'M' +
-					profile.samples
-						.map((s) => `${scale.x(s.distanceM).toFixed(1)},${scale.y(s.elevationM).toFixed(1)}`)
-						.join(' L')
-			: ''
+		profile && scale ? 'M' + profile.samples.map((s) => point(scale, s)).join(' L') : ''
 	);
 
 	/** Closure bands, in track distance. Narrow ones get a 6 px hit area. */
@@ -147,8 +144,7 @@
 	const cursor = $derived.by(() => {
 		if (!profile || !scale || checker.hoverIndex === null) return null;
 		const meters = profile.distances[checker.hoverIndex] ?? 0;
-		const i = Math.min(profile.samples.length - 1, Math.round(meters / profile.step));
-		const s = profile.samples[i];
+		const s = profile.samples[sampleIndexAt(profile, meters)];
 		return { x: scale.x(meters), y: scale.y(s.elevationM), sample: s, meters };
 	});
 	const cursorBand = $derived(
@@ -188,12 +184,13 @@
 			</span>
 			<span class="flex flex-wrap gap-x-3 text-muted-foreground">
 				<span><strong class="text-foreground">{km(profile.distanceM)}</strong> km</span>
-				<span>↑ <strong class="text-foreground">{nf.format(profile.gainM)}</strong> m</span>
+				<span>↑ <strong class="text-foreground">{formatWhole(profile.gainM)}</strong> m</span>
 				<span class="max-sm:hidden"
-					>↓ <strong class="text-foreground">{nf.format(profile.lossM)}</strong> m</span
+					>↓ <strong class="text-foreground">{formatWhole(profile.lossM)}</strong> m</span
 				>
 				<span>
-					{m.altitude_highest()} <strong class="text-foreground">{nf.format(profile.maxM)}</strong> m
+					{m.altitude_highest()}
+					<strong class="text-foreground">{formatWhole(profile.maxM)}</strong> m
 				</span>
 			</span>
 			<span class="ml-auto flex items-center gap-1">
@@ -231,8 +228,8 @@
 						role="img"
 						aria-label={m.altitude_chart_label({
 							km: km(profile.distanceM),
-							gain: nf.format(profile.gainM),
-							max: nf.format(profile.maxM)
+							gain: formatWhole(profile.gainM),
+							max: formatWhole(profile.maxM)
 						})}
 						onpointermove={onPointer}
 						onpointerdown={onPointer}
@@ -252,7 +249,7 @@
 								y={scale.y(t)}
 								text-anchor="end"
 								dominant-baseline="middle"
-								class="fill-muted-foreground text-[10px]">{nf.format(t)}</text
+								class="fill-muted-foreground text-[10px]">{formatWhole(t)}</text
 							>
 						{/each}
 						{#each scale.xTicks as t (t)}
@@ -328,7 +325,7 @@
 							style:left="{Math.min(Math.max(cursor.x - 60, 4), width - 200)}px"
 						>
 							<div class="flex gap-2 whitespace-nowrap">
-								<span><strong>{nf.format(cursor.sample.elevationM)}</strong> m</span>
+								<span><strong>{formatWhole(cursor.sample.elevationM)}</strong> m</span>
 								<span><strong>{pct(cursor.sample.grade)}</strong> %</span>
 								<span class="text-muted-foreground">km {km(cursor.meters)}</span>
 							</div>
@@ -379,10 +376,10 @@
 								{m.altitude_climb_row({
 									from: km(c.startM),
 									length: km(c.lengthM),
-									gain: nf.format(c.gainM),
+									gain: formatWhole(c.gainM),
 									avg: pct(c.avgGrade),
 									max: pct(c.maxGrade),
-									top: nf.format(c.topM)
+									top: formatWhole(c.topM)
 								})}
 							</li>
 						{/each}

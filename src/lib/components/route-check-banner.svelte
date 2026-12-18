@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
@@ -36,9 +37,6 @@
 		/** Whether the altitude panel by the map is open; the banner can reopen it. */
 		altitudeOpen?: boolean;
 	} = $props();
-
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
-	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 
 	const VISIBLE_EVENTS = 3;
 	let expanded = $state(false);
@@ -188,10 +186,12 @@
 		{#if checker.profile}
 			{@const p = checker.profile}
 			<p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-				<span><strong class="text-foreground">{nf1.format(p.distanceM / 1000)}</strong> km</span>
-				<span>↑ <strong class="text-foreground">{nf.format(p.gainM)}</strong> m</span>
+				<span
+					><strong class="text-foreground">{formatOneDecimal(p.distanceM / 1000)}</strong> km</span
+				>
+				<span>↑ <strong class="text-foreground">{formatWhole(p.gainM)}</strong> m</span>
 				<span>
-					{m.altitude_highest()} <strong class="text-foreground">{nf.format(p.maxM)}</strong> m
+					{m.altitude_highest()} <strong class="text-foreground">{formatWhole(p.maxM)}</strong> m
 				</span>
 				{#if !altitudeOpen}
 					<button

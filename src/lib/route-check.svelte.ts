@@ -7,6 +7,7 @@ import {
 	type TrackSpan
 } from './gpx';
 import { buildProfile } from './elevation';
+import type { RouteLine } from './geo';
 import { inArea } from './area';
 import { famousRoute, loadGeometry, routeName } from './famous-routes';
 import { densify, DENSIFY_M, type StoredShare } from './share';
@@ -182,11 +183,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		if (result.type !== 'success' || !result.data) {
 			throw new RouteCheckError('other', m.error_unexpected_response());
 		}
-		const data = result.data as {
-			name?: string;
-			coordinates: [number, number][];
-			elevations?: (number | null)[];
-		};
+		const data = result.data as RouteLine & { name?: string };
 		return { name: data.name, coordinates: data.coordinates, elevations: data.elevations };
 	}
 

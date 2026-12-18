@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatOneDecimal, formatWhole } from '$lib/format';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import { encodePoints, samplePoints, todayIso, type DaySummary } from '$lib/weather';
 	import WeatherIcon from '$lib/components/weather-icon.svelte';
@@ -42,8 +43,6 @@
 		return () => ctrl.abort();
 	});
 
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
-	const nf1 = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }));
 	const dayLabel = $derived(
 		date === todayIso()
 			? m.weather_today()
@@ -56,7 +55,7 @@
 			case 'finish':
 				return m.weather_point_finish();
 			case 'top':
-				return m.weather_point_top({ ele: nf.format(p.ele ?? 0) });
+				return m.weather_point_top({ ele: formatWhole(p.ele ?? 0) });
 			default:
 				return m.weather_point_km({ km: p.label.km });
 		}
@@ -84,7 +83,7 @@
 							{#if s}
 								<WeatherIcon symbol={s.symbol} class="size-4 shrink-0" />
 								<span class="whitespace-nowrap">
-									<strong>{nf.format(s.tempMinC)}–{nf.format(s.tempMaxC)}</strong> °C
+									<strong>{formatWhole(s.tempMinC)}–{formatWhole(s.tempMaxC)}</strong> °C
 								</span>
 							{:else}
 								<span class="text-muted-foreground">—</span>
@@ -94,8 +93,8 @@
 							<div class="flex flex-wrap items-center gap-x-3 text-muted-foreground">
 								<span class="inline-flex items-center gap-1 whitespace-nowrap">
 									<Droplets class="size-3.5" aria-hidden="true" />
-									{nf1.format(s.precipMm)} mm{#if s.precipChance !== undefined}
-										· {nf.format(s.precipChance)} %{/if}
+									{formatOneDecimal(s.precipMm)} mm{#if s.precipChance !== undefined}
+										· {formatWhole(s.precipChance)} %{/if}
 								</span>
 								<Wind kmh={s.windKmh} from={s.windFrom} gust={s.gustKmh} />
 							</div>

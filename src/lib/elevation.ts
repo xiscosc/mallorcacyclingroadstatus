@@ -1,6 +1,4 @@
-import { toXY } from './share';
-
-type LngLat = [number, number];
+import { toXY, type Heights, type LngLat, type RouteLine } from './geo';
 
 /** A climb found in the profile: indices are into `Profile.samples`. */
 export type Climb = {
@@ -62,7 +60,7 @@ export function cumulativeDistances(coords: LngLat[]): number[] {
 }
 
 /** Fills gaps in the heights by distance, taking the nearest known value at the ends. */
-function fillGaps(elevations: (number | null)[], distances: number[]): number[] | null {
+function fillGaps(elevations: Heights, distances: number[]): number[] | null {
 	const known = elevations.flatMap((e, i) => (e === null ? [] : [i]));
 	if (known.length < 2) return null;
 	const out: number[] = Array.from({ length: elevations.length });
@@ -110,14 +108,16 @@ export function nearestIndex(distances: number[], m: number): number {
 	return i;
 }
 
+/** Index of the profile sample nearest `meters` along the route. */
+export function sampleIndexAt(profile: Profile, meters: number): number {
+	return Math.min(profile.samples.length - 1, Math.round(meters / profile.step));
+}
+
 /**
  * Builds the altitude profile of a route; null when it carries no heights. The resampled,
  * smoothed series drives gain, grades and climbs, so GPS noise doesn't add phantom metres.
  */
-export function buildProfile(route: {
-	coordinates: LngLat[];
-	elevations?: (number | null)[];
-}): Profile | null {
+export function buildProfile(route: RouteLine): Profile | null {
 	if (!route.elevations || route.elevations.length !== route.coordinates.length) return null;
 	const distances = cumulativeDistances(route.coordinates);
 	const heights = fillGaps(route.elevations, distances);
@@ -125,24 +125,52 @@ export function buildProfile(route: {
 	if (!heights || distanceM < 100) return null;
 
 	const step = Math.max(25, distanceM / MAX_SAMPLES);
+	const smoothed = smooth(
+		resample(distances, heights, step),
+		Math.max(1, Math.round(SMOOTH_M / step))
+	);
+	if (smoothed.length < 2) return null;
+	const samples = gradedSamples(smoothed, step, distanceM);
+	const { highestIndex, minM } = extremes(heights);
+
+	return {
+		distances,
+		samples,
+		step,
+		distanceM,
+		...gainAndLoss(smoothed),
+		minM,
+		maxM: heights[highestIndex],
+		highestIndex,
+		climbs: findClimbs(samples, step)
+	};
+}
+
+/** Heights every `step` metres along the route, from the first point to the last. */
+function resample(distances: number[], heights: number[], step: number): number[] {
+	const distanceM = distances[distances.length - 1];
 	const count = Math.floor(distanceM / step) + 1;
-	const raw = Array.from({ length: count }, (_, i) =>
+	return Array.from({ length: count }, (_, i) =>
 		heightAt(Math.min(i * step, distanceM), distances, heights)
 	);
-	if (raw.length < 2) return null;
-	const smoothed = smooth(raw, Math.max(1, Math.round(SMOOTH_M / step)));
+}
 
-	const samples: Sample[] = smoothed.map((elevationM, i) => {
-		const j = Math.min(i + 1, smoothed.length - 1);
-		const k = j === i ? i - 1 : i;
-		const grade = (smoothed[j] - smoothed[k]) / step;
+/** Each sample with its grade to the next one (the last takes the grade before it). */
+function gradedSamples(heights: number[], step: number, distanceM: number): Sample[] {
+	return heights.map((elevationM, i) => {
+		const next = Math.min(i + 1, heights.length - 1);
+		const from = next === i ? i - 1 : i;
+		const grade = (heights[next] - heights[from]) / step;
 		return { distanceM: Math.min(i * step, distanceM), elevationM, grade };
 	});
+}
 
+/** Total climbing and descending, ignoring wiggles under `HYSTERESIS_M`. */
+function gainAndLoss(heights: number[]): { gainM: number; lossM: number } {
 	let gainM = 0;
 	let lossM = 0;
-	let ref = smoothed[0];
-	for (const h of smoothed) {
+	let ref = heights[0];
+	for (const h of heights) {
 		if (h - ref >= HYSTERESIS_M) {
 			gainM += h - ref;
 			ref = h;
@@ -151,28 +179,21 @@ export function buildProfile(route: {
 			ref = h;
 		}
 	}
+	return { gainM, lossM };
+}
 
+/** The highest point's index and the lowest height. */
+function extremes(heights: number[]): { highestIndex: number; minM: number } {
 	let highestIndex = 0;
 	let minM = Infinity;
 	for (let i = 0; i < heights.length; i++) {
 		if (heights[i] > heights[highestIndex]) highestIndex = i;
 		if (heights[i] < minM) minM = heights[i];
 	}
-
-	return {
-		distances,
-		samples,
-		step,
-		distanceM,
-		gainM,
-		lossM,
-		minM,
-		maxM: heights[highestIndex],
-		highestIndex,
-		climbs: findClimbs(samples, step)
-	};
+	return { highestIndex, minM };
 }
 
+/** Moving average over `radius` samples either side. */
 function smooth(values: number[], radius: number): number[] {
 	const prefix = [0];
 	for (const v of values) prefix.push(prefix[prefix.length - 1] + v);

@@ -2,7 +2,7 @@
  * Shared routes are saved in KV for 3 days (`$lib/server/shares`) and open at `/share/<id>`.
  */
 
-type LngLat = [number, number];
+import { isPlausibleHeight, toXY, type Heights, type LngLat, type RouteLine } from './geo';
 
 /** What a share saves. */
 export type StoredShare = {
@@ -17,7 +17,7 @@ export type StoredShare = {
 	 * Height in metres per point of `coordinates` (null where the source had none). Left out
 	 * for Strava routes: their data isn't shown to anyone but the athlete (Strava API terms).
 	 */
-	elevations?: (number | null)[];
+	elevations?: Heights;
 };
 
 /** Simplification tolerance: well inside the route checker's 25 m. */
@@ -32,7 +32,7 @@ const MAX_NAME = 80;
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 
 export function toStoredShare(
-	route: { name?: string; coordinates: LngLat[]; elevations?: (number | null)[] },
+	route: RouteLine & { name?: string },
 	date: string,
 	stravaRouteId: string | null
 ): StoredShare {
@@ -84,13 +84,12 @@ export function parseStoredShare(value: unknown): StoredShare | null {
 		...(name !== undefined && { name }),
 		...(date !== undefined && { date }),
 		...(typeof routeId === 'string' && { strava: { routeId } }),
-		...(elevations !== undefined && { elevations: elevations as (number | null)[] })
+		...(elevations !== undefined && { elevations: elevations as Heights })
 	};
 }
 
-/** Below the Dead Sea or above the Alps is junk; Mallorca tops out at 1,445 m. */
 const isElevation = (e: unknown) =>
-	e === null || (typeof e === 'number' && Number.isFinite(e) && e >= -50 && e <= 2000);
+	e === null || (typeof e === 'number' && Number.isFinite(e) && isPlausibleHeight(e));
 
 const isLngLat = (p: unknown): p is LngLat =>
 	Array.isArray(p) &&
@@ -99,12 +98,6 @@ const isLngLat = (p: unknown): p is LngLat =>
 	typeof p[1] === 'number' &&
 	Math.abs(p[0]) <= 180 &&
 	Math.abs(p[1]) <= 90;
-
-/** Local metres around Mallorca: plenty accurate at island scale. */
-export const toXY = ([lng, lat]: LngLat): LngLat => [
-	lng * 111_320 * Math.cos((39.6 * Math.PI) / 180),
-	lat * 110_540
-];
 
 /** Douglas–Peucker: drops points that stay within `tolerance` metres of the simplified line. */
 export function simplify(coords: LngLat[], tolerance: number): LngLat[] {
@@ -149,13 +142,10 @@ function segmentDistance([px, py]: LngLat, [ax, ay]: LngLat, [bx, by]: LngLat): 
  * points, so the long straight segments simplification leaves could otherwise skip a closure.
  * Heights, when present, are interpolated along with positions.
  */
-export function densify(
-	route: { coordinates: LngLat[]; elevations?: (number | null)[] },
-	step: number
-): { coordinates: LngLat[]; elevations?: (number | null)[] } {
+export function densify(route: RouteLine, step: number): RouteLine {
 	const { coordinates: coords, elevations: ele } = route;
 	const out: LngLat[] = [];
-	const outEle: (number | null)[] = [];
+	const outEle: Heights = [];
 	for (let i = 0; i < coords.length - 1; i++) {
 		const [a, b] = [coords[i], coords[i + 1]];
 		const [ax, ay] = toXY(a);

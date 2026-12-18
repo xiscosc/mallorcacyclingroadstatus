@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon';
-import { cumulativeDistances, nearestIndex, type Profile } from './elevation';
+import { cumulativeDistances, nearestIndex, sampleIndexAt, type Profile } from './elevation';
+import type { LngLat } from './geo';
 import type { WeatherSpot } from './weather-spots';
 
 /**
@@ -49,6 +50,9 @@ export const ZONE = 'Europe/Madrid';
 /** Riding hours the day summary covers, local time. */
 const DAY_START_H = 6;
 const DAY_END_H = 20;
+const HOUR_MS = 3_600_000;
+
+type TimedStep = ForecastStep & { t: number };
 
 export const todayIso = () => DateTime.now().setZone(ZONE).toISODate()!;
 
@@ -67,13 +71,25 @@ export function summarizeDay(forecast: Forecast, date: string): DaySummary | nul
 	const instants = steps.filter((s) => s.tempC !== undefined);
 	if (instants.length === 0) return null;
 
-	const temps = instants.map((s) => s.tempC!);
-	for (const s of steps) {
-		if (s.tempMaxC !== undefined) temps.push(s.tempMaxC);
-		if (s.tempMinC !== undefined) temps.push(s.tempMinC);
-	}
+	return {
+		date,
+		...temperatureRange(steps),
+		...precipitation(steps),
+		...wind(instants),
+		symbol: middaySymbol(steps)
+	};
+}
 
-	// Precipitation: walk the periods in order so a 6-hour block isn't counted with its hours.
+/** Lowest and highest temperature, from the hourly values and the periods' min/max. */
+function temperatureRange(steps: TimedStep[]): Pick<DaySummary, 'tempMinC' | 'tempMaxC'> {
+	const temps = steps.flatMap((s) =>
+		[s.tempC, s.tempMaxC, s.tempMinC].filter((t): t is number => t !== undefined)
+	);
+	return { tempMinC: Math.min(...temps), tempMaxC: Math.max(...temps) };
+}
+
+/** Rain total and highest chance. Periods are walked in order so a 6-hour block isn't counted with its hours. */
+function precipitation(steps: TimedStep[]): Pick<DaySummary, 'precipMm' | 'precipChance'> {
 	let precipMm = 0;
 	let precipChance: number | undefined;
 	let coveredUntil = -Infinity;
@@ -81,39 +97,43 @@ export function summarizeDay(forecast: Forecast, date: string): DaySummary | nul
 		if (!s.periodH || s.t < coveredUntil) continue;
 		precipMm += s.precipMm ?? 0;
 		if (s.precipChance !== undefined) precipChance = Math.max(precipChance ?? 0, s.precipChance);
-		coveredUntil = s.t + s.periodH * 3_600_000;
+		coveredUntil = s.t + s.periodH * HOUR_MS;
 	}
+	return {
+		precipMm: Math.round(precipMm * 10) / 10,
+		...(precipChance !== undefined && { precipChance })
+	};
+}
 
-	const winds = instants.filter((s) => s.windKmh !== undefined);
+/** Mean and top wind speed, strongest gust, and the main direction (vector mean). */
+function wind(
+	instants: TimedStep[]
+): Pick<DaySummary, 'windKmh' | 'windMaxKmh' | 'gustKmh' | 'windFrom'> {
+	const speeds = instants.flatMap((s) =>
+		s.windKmh === undefined ? [] : [{ kmh: s.windKmh, from: s.windFrom ?? 0 }]
+	);
 	const gusts = instants.flatMap((s) => (s.gustKmh === undefined ? [] : [s.gustKmh]));
 	let [vx, vy] = [0, 0];
-	for (const s of winds) {
-		const rad = ((s.windFrom ?? 0) * Math.PI) / 180;
-		vx += Math.sin(rad) * s.windKmh!;
-		vy += Math.cos(rad) * s.windKmh!;
+	for (const { kmh, from } of speeds) {
+		const rad = (from * Math.PI) / 180;
+		vx += Math.sin(rad) * kmh;
+		vy += Math.cos(rad) * kmh;
 	}
-
 	return {
-		date,
-		tempMinC: Math.min(...temps),
-		tempMaxC: Math.max(...temps),
-		precipMm: Math.round(precipMm * 10) / 10,
-		...(precipChance !== undefined && { precipChance }),
-		windKmh: winds.length ? winds.reduce((a, s) => a + s.windKmh!, 0) / winds.length : 0,
-		windMaxKmh: Math.max(0, ...winds.map((s) => s.windKmh!)),
+		windKmh: speeds.length ? speeds.reduce((a, s) => a + s.kmh, 0) / speeds.length : 0,
+		windMaxKmh: Math.max(0, ...speeds.map((s) => s.kmh)),
 		...(gusts.length && { gustKmh: Math.max(...gusts) }),
-		windFrom: (Math.round((Math.atan2(vx, vy) * 180) / Math.PI) + 360) % 360,
-		symbol: middaySymbol(steps)
+		windFrom: (Math.round((Math.atan2(vx, vy) * 180) / Math.PI) + 360) % 360
 	};
 }
 
 /** The symbol for the period nearest 13:00 local, the heart of a riding day. */
-function middaySymbol(steps: (ForecastStep & { t: number })[]): string | undefined {
+function middaySymbol(steps: TimedStep[]): string | undefined {
 	let best: string | undefined;
 	let bestD = Infinity;
 	for (const s of steps) {
 		if (!s.symbol || !s.periodH) continue;
-		const mid = s.t + (s.periodH * 3_600_000) / 2;
+		const mid = s.t + (s.periodH * HOUR_MS) / 2;
 		const local = DateTime.fromMillis(mid, { zone: ZONE });
 		const d = Math.abs(local.hour + local.minute / 60 - 13);
 		if (d < bestD) [best, bestD] = [s.symbol, d];
@@ -123,7 +143,7 @@ function middaySymbol(steps: (ForecastStep & { t: number })[]): string | undefin
 
 /** Summaries for each day from today that the forecast covers, up to `days`. */
 export function summarizeDays(forecast: Forecast, days = 7): DaySummary[] {
-	const today = DateTime.now().setZone(ZONE).startOf('day');
+	const today = DateTime.fromISO(todayIso(), { zone: ZONE });
 	return Array.from({ length: days }, (_, i) =>
 		summarizeDay(forecast, today.plus({ days: i }).toISODate()!)
 	).filter((d): d is DaySummary => d !== null);
@@ -178,20 +198,21 @@ export type WeatherPoint = {
 /** Points closer than this along the route add nothing at the model's ~9 km resolution. */
 const MIN_GAP_M = 5000;
 const MAX_POINTS = 5;
+/** After start, top and finish, candidates sit at each eighth of the route. */
+const SPLITS = 8;
 
 /**
  * A few spots along a route to forecast: start, highest point, finish, then evenly spaced
  * kilometres, at least 5 km apart and five at most.
  */
-export function samplePoints(
-	coordinates: [number, number][],
-	profile: Profile | null
-): WeatherPoint[] {
+export function samplePoints(coordinates: LngLat[], profile: Profile | null): WeatherPoint[] {
 	if (coordinates.length === 0) return [];
 	const distances = profile?.distances ?? cumulativeDistances(coordinates);
 	const total = distances[distances.length - 1];
 	const ele = (i: number) =>
-		profile ? Math.round(profile.samples[sampleAt(profile, distances[i])].elevationM) : undefined;
+		profile
+			? Math.round(profile.samples[sampleIndexAt(profile, distances[i])].elevationM)
+			: undefined;
 	const at = (i: number, kind: WeatherPoint['label']['kind']): WeatherPoint & { m: number } => ({
 		lng: coordinates[i][0],
 		lat: coordinates[i][1],
@@ -206,15 +227,11 @@ export function samplePoints(
 	};
 	if (profile) add(at(profile.highestIndex, 'top'));
 	add(at(coordinates.length - 1, 'finish'));
-	for (let k = 1; k < 8; k++) {
-		const target = (total * k) / 8;
+	for (let k = 1; k < SPLITS; k++) {
+		const target = (total * k) / SPLITS;
 		add(at(nearestIndex(distances, target), 'km'));
 	}
 	return picked.sort((a, b) => a.m - b.m).map(({ m: _m, ...p }) => p);
-}
-
-function sampleAt(profile: Profile, meters: number) {
-	return Math.min(profile.samples.length - 1, Math.round(meters / profile.step));
 }
 
 /** `lat,lon[,ele]` joined by `;`, as `/api/weather?p=` takes them. */

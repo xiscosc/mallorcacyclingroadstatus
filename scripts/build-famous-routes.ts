@@ -12,10 +12,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { CLIMB_DEFS, FAMOUS_ROUTE_DEFS } from '../src/lib/famous-routes/catalog';
 import { inArea } from '../src/lib/area';
-import { buildProfile } from '../src/lib/elevation';
+import { buildProfile, type Profile } from '../src/lib/elevation';
+import type { LngLat } from '../src/lib/geo';
 import { simplifyIndices } from '../src/lib/share';
-
-type LngLat = [number, number];
 const OUT = new URL('../src/lib/famous-routes/data/', import.meta.url);
 const BROUTER = 'https://brouter.de/brouter';
 
@@ -99,9 +98,18 @@ async function brouter(points: LngLat[]): Promise<Routed> {
 		}>;
 	};
 	const feature = body.features[0];
-	const coordinates = feature.geometry.coordinates.map((c) => [c[0], c[1]] as LngLat);
-	const elevations = feature.geometry.coordinates.map((c) => c[2]);
-	const [header, ...rows] = feature.properties.messages ?? [];
+	return {
+		coordinates: feature.geometry.coordinates.map((c) => [c[0], c[1]] as LngLat),
+		elevations: feature.geometry.coordinates.map((c) => c[2]),
+		...roadsUsed(feature.properties.messages ?? [])
+	};
+}
+
+/**
+ * The road numbers and names a route rides, from BRouter's `messages` table: a header row,
+ * then one row per stretch whose `WayTags` column holds OSM tags as `key=value` pairs.
+ */
+function roadsUsed([header, ...rows]: string[][]): Pick<Routed, 'refs' | 'names'> {
 	const col = header?.indexOf('WayTags') ?? -1;
 	const refs = new Set<string>();
 	const names = new Set<string>();
@@ -113,10 +121,10 @@ async function brouter(points: LngLat[]): Promise<Routed> {
 		if (tags.name) names.add(tags.name);
 		if (tags.highway === 'motorway' || tags.highway === 'motorway_link') refs.add('<motorway>');
 	}
-	return { coordinates, elevations, refs, names };
+	return { refs, names };
 }
 
-function guard(slug: string, routed: Routed, mustUse: string[]): void {
+function guard(slug: string, routed: Routed, mustUse: readonly string[]): void {
 	const problems: string[] = [];
 	if (routed.elevations.some((e) => typeof e !== 'number')) problems.push('missing heights');
 	if (!routed.coordinates.every(inArea)) problems.push('leaves Mallorca');
@@ -128,57 +136,61 @@ function guard(slug: string, routed: Routed, mustUse: string[]): void {
 }
 
 /** Simplified to 10 m like shares; heights rounded to 1 m, positions to ~1 m. */
-async function write(slug: string, routed: Routed) {
+function compact(routed: Routed): { coordinates: LngLat[]; elevations: number[] } {
 	const kept = simplifyIndices(routed.coordinates, 10);
-	const coordinates = kept.map((i) => routed.coordinates[i].map((n) => Math.round(n * 1e5) / 1e5));
-	const elevations = kept.map((i) => Math.round(routed.elevations[i]));
-	await writeFile(new URL(`${slug}.json`, OUT), JSON.stringify({ coordinates, elevations }) + '\n');
-	const profile = buildProfile({ coordinates: coordinates as LngLat[], elevations })!;
 	return {
-		distanceM: Math.round(profile.distanceM),
-		gainM: Math.round(profile.gainM),
-		maxM: Math.round(profile.maxM),
-		roads: [...routed.refs].filter((r) => r.startsWith('Ma-')).sort(),
-		profile
+		coordinates: kept.map(
+			(i) => routed.coordinates[i].map((n) => Math.round(n * 1e5) / 1e5) as LngLat
+		),
+		elevations: kept.map((i) => Math.round(routed.elevations[i]))
 	};
 }
 
-const only = new Set(process.argv.slice(2));
-await mkdir(OUT, { recursive: true });
-const meta: Record<string, unknown> = {};
-for (const def of FAMOUS_ROUTE_DEFS) {
-	if (only.size && !only.has(def.slug)) continue;
-	const routed = await brouter(ROUTE_WAYPOINTS[def.slug]);
-	guard(def.slug, routed, def.roads);
-	const { profile: _p, ...stats } = await write(def.slug, routed);
-	meta[def.slug] = stats;
-	console.log(
-		def.slug,
-		`${(stats.distanceM / 1000).toFixed(1)} km`,
-		`+${stats.gainM} m`,
-		stats.roads.join(' ')
-	);
-}
-for (const def of CLIMB_DEFS) {
-	const slug = `climb-${def.slug}`;
-	if (only.size && !only.has(slug)) continue;
-	const routed = await brouter(CLIMB_WAYPOINTS[def.slug]);
-	guard(slug, routed, def.roads);
-	const { profile, ...stats } = await write(slug, routed);
-	const avgGrade =
-		(profile.samples.at(-1)!.elevationM - profile.samples[0].elevationM) / profile.distanceM;
-	const maxGrade = Math.max(...profile.samples.map((s) => s.grade));
-	meta[slug] = {
-		...stats,
-		avgGrade: Math.round(avgGrade * 1000) / 1000,
-		maxGrade: Math.round(maxGrade * 1000) / 1000
+/** Routes, checks and writes one route or climb; returns its stats and profile. */
+async function build(slug: string, waypoints: LngLat[], mustUse: readonly string[]) {
+	const routed = await brouter(waypoints);
+	guard(slug, routed, mustUse);
+	const geometry = compact(routed);
+	await writeFile(new URL(`${slug}.json`, OUT), JSON.stringify(geometry) + '\n');
+	const profile = buildProfile(geometry)!;
+	const stats = {
+		distanceM: Math.round(profile.distanceM),
+		gainM: Math.round(profile.gainM),
+		maxM: Math.round(profile.maxM),
+		roads: [...routed.refs].filter((r) => r.startsWith('Ma-')).sort()
 	};
 	console.log(
 		slug,
 		`${(stats.distanceM / 1000).toFixed(1)} km`,
-		`${(avgGrade * 100).toFixed(1)} %`,
+		`+${stats.gainM} m`,
 		stats.roads.join(' ')
 	);
+	return { stats, profile };
+}
+
+/** Foot-to-summit average grade and the steepest sample step, as fractions (3 decimals). */
+function climbGrades(profile: Profile): { avgGrade: number; maxGrade: number } {
+	const rise = profile.samples.at(-1)!.elevationM - profile.samples[0].elevationM;
+	const round3 = (n: number) => Math.round(n * 1000) / 1000;
+	return {
+		avgGrade: round3(rise / profile.distanceM),
+		maxGrade: round3(Math.max(...profile.samples.map((s) => s.grade)))
+	};
+}
+
+const only = new Set(process.argv.slice(2));
+const wanted = (slug: string) => only.size === 0 || only.has(slug);
+await mkdir(OUT, { recursive: true });
+const meta: Record<string, unknown> = {};
+for (const def of FAMOUS_ROUTE_DEFS) {
+	if (!wanted(def.slug)) continue;
+	meta[def.slug] = (await build(def.slug, ROUTE_WAYPOINTS[def.slug], def.roads)).stats;
+}
+for (const def of CLIMB_DEFS) {
+	const slug = `climb-${def.slug}`;
+	if (!wanted(slug)) continue;
+	const { stats, profile } = await build(slug, CLIMB_WAYPOINTS[def.slug], def.roads);
+	meta[slug] = { ...stats, ...climbGrades(profile) };
 }
 // Merge so a partial run (slugs given) keeps the others.
 const metaUrl = new URL('meta.json', OUT);

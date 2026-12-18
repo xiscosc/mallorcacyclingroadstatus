@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatWhole } from '$lib/format';
 	import type { RouteChecker } from '$lib/route-check.svelte';
 	import { FAMOUS_ROUTES, loadGeometry, routeName } from '$lib/famous-routes';
 	import { findAffectedIncidents } from '$lib/gpx';
@@ -7,14 +8,12 @@
 	import { densify, DENSIFY_M } from '$lib/share';
 	import { todayIso } from '$lib/weather';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$app/paths';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
 	let { checker, incidents }: { checker: RouteChecker; incidents: Incident[] } = $props();
 
-	const nf = $derived(new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }));
 	const today = todayIso();
 	const active = $derived(incidents.filter((i) => isActiveOn(i, today) && !isBusOnlyClosure(i)));
 
@@ -64,7 +63,7 @@
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-[13px] font-semibold">{name}</span>
 							<span class="text-[11px] text-muted-foreground">
-								{nf.format(route.distanceM / 1000)} km · ↑ {nf.format(route.gainM)} m
+								{formatWhole(route.distanceM / 1000)} km · ↑ {formatWhole(route.gainM)} m
 							</span>
 						</span>
 						{#if route.slug in blocked}

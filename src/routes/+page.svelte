@@ -4,6 +4,7 @@
 	import IslandLinks from '$lib/components/island-links.svelte';
 	import CookieConsent from '$lib/components/cookie-consent.svelte';
 	import { createRouteChecker } from '$lib/route-check.svelte';
+	import { hasEnded } from '$lib/incidents';
 	import RouteCheckMenu from '$lib/components/route-check-menu.svelte';
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
 	import AltitudeVisualizer from '$lib/components/altitude-visualizer.svelte';
@@ -23,10 +24,7 @@
 	// `shared` comes from `/share/[id]`: the saved route, or null once it has expired.
 	let { data }: { data: PageData & { shared?: StoredShare | null } } = $props();
 
-	const incidents = $derived.by(() => {
-		const now = Date.now();
-		return data.incidents.filter((i) => !i.endDate || i.endDate.getTime() >= now);
-	});
+	const incidents = $derived(data.incidents.filter((i) => !hasEnded(i)));
 
 	const checker = createRouteChecker(() => incidents);
 	let altitudeOpen = $state(true);
