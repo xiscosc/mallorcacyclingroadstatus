@@ -50,3 +50,7 @@ TURNSTILE_SITE_KEY = "0x4AAAAAADCnu_c4A7KUyEUg"
 # STRAVA_CLIENT_ID is public (it's part of the OAuth authorize URL).
 # STRAVA_CLIENT_SECRET is set via `wrangler secret put STRAVA_CLIENT_SECRET`.
 STRAVA_CLIENT_ID = "232879"
+# Guard for /admin/cron (src/lib/server/admin-cron.ts): the Zero Trust team domain and the
+# AUD tag of the Access app "mallorcacyclingroads – manual cron". Both are public.
+ACCESS_TEAM_DOMAIN = "https://xiscosc.cloudflareaccess.com"
+ACCESS_CRON_AUD = "5bdc496bb73100743a9de38d84aa750f4945cc4da67b15450580b69d44cbaa1a"

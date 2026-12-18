@@ -30,6 +30,8 @@ Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in
 
 **`wrangler.build.jsonc` — do not delete.** As of `@sveltejs/adapter-cloudflare` v7, the adapter writes its generated (fetch-only) worker to whatever `main` points at in the wrangler config it reads, **deleting the file there first**. If it read `wrangler.toml` (`main = src/worker.ts`) it would clobber our wrapper on every build, dropping `scheduled()` from the deploy — the cron then fails at runtime with `Handler does not export a scheduled() function`. So `svelte.config.js` passes the adapter a separate build-only config (`config: './wrangler.build.jsonc'`) whose `main` points at the adapter's own output path (`.svelte-kit/cloudflare/_worker.js`). `wrangler deploy` still reads `wrangler.toml` and bundles `src/worker.ts`. The build config duplicates only `name`, `compatibility_date`/`flags`, and `assets.directory`/`binding` — keep those in sync with `wrangler.toml`; **all bindings/vars/crons/routes live solely in `wrangler.toml`.**
 
+**Manual cron run**: `GET https://mallorcacyclingroads.cc/admin/cron` runs `runCron` and returns its JSON report. `src/worker.ts` routes that path to `handleAdminCron` (`src/lib/server/admin-cron.ts`) before SvelteKit. A Cloudflare Access app ("mallorcacyclingroads – manual cron", email one-time PIN, owner only) guards the path, and the handler also verifies the `Cf-Access-Jwt-Assertion` JWT with `jose` against `ACCESS_TEAM_DOMAIN`/`ACCESS_CRON_AUD`, so the path stays closed if the Access app is removed. `ctx.access` can't be used: Workers with static assets run behind a router that doesn't pass it on. Locally: `bun run build && bunx wrangler dev --test-scheduled`, then `curl localhost:8787/cdn-cgi/local/scheduled`.
+
 `wrangler.toml` defines:
 
 - R2 binding `INCIDENTS` (bucket `mallorca-cycling-incidents`)
@@ -37,7 +39,7 @@ Local secrets: copy `.dev.vars.example` → `.dev.vars` (gitignored) and fill in
 - Workers AI binding `AI` (used only by the cron, see incident notes below)
 - Cron `0 */6 * * *` (every 6 hours UTC)
 - Custom domain route `mallorcacyclingroads.cc`
-- `vars.TURNSTILE_SITE_KEY` (public); secrets set via `wrangler secret put`
+- `vars.TURNSTILE_SITE_KEY` and `vars.ACCESS_TEAM_DOMAIN`/`ACCESS_CRON_AUD` (public); secrets set via `wrangler secret put`
 
 ### Incidents pipeline
 

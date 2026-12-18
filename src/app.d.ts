@@ -35,6 +35,8 @@ declare global {
 				TURNSTILE_SECRET: string;
 				STRAVA_CLIENT_ID: string;
 				STRAVA_CLIENT_SECRET: string;
+				ACCESS_TEAM_DOMAIN?: string;
+				ACCESS_CRON_AUD?: string;
 			};
 			context: ExecutionContext;
 			caches: CacheStorage & { default: Cache };
