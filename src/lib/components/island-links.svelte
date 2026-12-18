@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import Bike from '@lucide/svelte/icons/bike';
-	import Footprints from '@lucide/svelte/icons/footprints';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 
 	const links = [
@@ -9,13 +7,15 @@
 			name: 'Catalina Mallorca',
 			href: 'https://www.catalinamallorca.com/?utm_source=mallorcacyclingroads.cc',
 			description: m.island_bike_rental,
-			icon: Bike
+			logo: '/partners/catalina-mallorca.png',
+			round: true
 		},
 		{
 			name: 'mallorcaruns',
 			href: 'https://www.mallorcaruns.com/?utm_source=mallorcacyclingroads.cc',
 			description: m.island_running,
-			icon: Footprints
+			logo: '/partners/mallorcaruns.svg',
+			round: false
 		}
 	];
 </script>
@@ -28,14 +28,21 @@
 		{m.island_links()}
 	</h2>
 	<div class="grid grid-cols-2 gap-x-3 md:grid-cols-1">
-		{#each links as { name, href, description, icon: Icon } (href)}
+		{#each links as { name, href, description, logo, round } (href)}
 			<a
 				{href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="group flex items-center gap-1 border-t py-3 md:gap-3"
+				class="group flex items-center gap-2 border-t py-3 md:gap-3"
 			>
-				<Icon class="hidden size-5 shrink-0 md:block" />
+				<img
+					src={logo}
+					alt=""
+					width="36"
+					height="36"
+					class="size-7 shrink-0 md:size-9"
+					class:rounded-full={round}
+				/>
 				<span class="min-w-0">
 					<span class="text-[13px] font-semibold tracking-tight group-hover:underline md:text-sm"
 						>{name}</span
@@ -44,7 +51,7 @@
 						>{description()}</span
 					>
 				</span>
-				<ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground md:ml-auto md:size-4" />
+				<ArrowUpRight class="ml-auto hidden size-4 shrink-0 text-muted-foreground sm:block" />
 			</a>
 		{/each}
 	</div>
