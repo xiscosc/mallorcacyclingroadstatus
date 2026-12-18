@@ -52,6 +52,7 @@
 		"luxon": "^3.7.2",
 		"maplibre-gl": "^5.24.0",
 		"posthog-js": "^1.467.0",
+		"posthog-node": "^6.12.0",
 		"proj4": "^2.20.8"
 	}
 }

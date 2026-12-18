@@ -1,7 +1,7 @@
 import { OAuth2RequestError } from 'arctic';
 import { error, redirect } from '@sveltejs/kit';
 import type { StravaOutcome } from '$lib/analytics/events';
-import { captureServer } from '$lib/server/analytics';
+import { captureServer, requestTarget, type AnalyticsTarget } from '$lib/server/analytics';
 import {
 	STRAVA_ATHLETE_ID_COOKIE,
 	STRAVA_OAUTH_STATE_COOKIE,
@@ -10,10 +10,11 @@ import {
 } from '$lib/server/strava-oauth';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, cookies, platform }) => {
+export const GET: RequestHandler = async ({ url, cookies, platform, locals }) => {
 	if (!platform?.env.STRAVA_CLIENT_ID || !platform?.env.STRAVA_CLIENT_SECRET) {
 		error(500, 'Strava OAuth is not configured');
 	}
+	const analytics = requestTarget({ platform, locals });
 
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
@@ -23,12 +24,12 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 	// The athlete declined on Strava's consent screen (`error=access_denied`): not a
 	// failure worth an error page, just go back to the map.
 	if (url.searchParams.has('error')) {
-		reportConnect(platform, 'denied');
+		reportConnect(analytics, 'denied');
 		redirect(302, '/');
 	}
 
 	if (!code || !state || !storedState || state !== storedState) {
-		reportConnect(platform, 'failed');
+		reportConnect(analytics, 'failed');
 		error(400, 'Invalid OAuth state');
 	}
 
@@ -38,7 +39,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 	try {
 		tokens = await strava.validateAuthorizationCode(code);
 	} catch (err) {
-		reportConnect(platform, 'failed');
+		reportConnect(analytics, 'failed');
 		if (err instanceof OAuth2RequestError) {
 			error(400, `Strava authorization failed: ${err.description ?? err.message}`);
 		}
@@ -66,11 +67,11 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 		cookies.set(STRAVA_ATHLETE_ID_COOKIE, String(athleteId), cookieOpts);
 	}
 
-	reportConnect(platform, 'ok');
+	reportConnect(analytics, 'ok');
 	// Lets the page reopen the Strava dialog the athlete left from.
 	redirect(302, '/?strava=connected');
 };
 
-function reportConnect(platform: App.Platform | undefined, outcome: StravaOutcome): void {
-	captureServer(platform, { event: 'strava_connected', outcome });
+function reportConnect(analytics: AnalyticsTarget | undefined, outcome: StravaOutcome): void {
+	captureServer(analytics, { event: 'strava_connected', outcome });
 }

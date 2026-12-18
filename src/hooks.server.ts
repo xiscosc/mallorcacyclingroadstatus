@@ -1,4 +1,6 @@
-import type { Handle } from '@sveltejs/kit';
+import { isRedirect, type Handle, type HandleServerError } from '@sveltejs/kit';
+import { sequence } from '@sveltejs/kit/hooks';
+import { captureServerError, requestTarget, trackingContextHandle } from '$lib/server/analytics';
 import { getTextDirection } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 
@@ -14,4 +16,13 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 		});
 	});
 
-export const handle: Handle = handleParaglide;
+export const handle: Handle = sequence(trackingContextHandle, handleParaglide);
+
+/** Unexpected server errors (5xx) go to PostHog's error tracking. */
+export const handleError: HandleServerError = ({ error, event, status }) => {
+	if (isRedirect(error) || status < 500) return;
+	captureServerError(requestTarget(event), error, {
+		where: 'request',
+		route: event.route.id ?? 'unknown'
+	});
+};

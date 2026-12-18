@@ -21,7 +21,9 @@ declare global {
 	}
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			trackingContext?: import('$lib/server/analytics').TrackingContext;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		interface Platform {

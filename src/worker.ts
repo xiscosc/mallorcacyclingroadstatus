@@ -3,16 +3,34 @@ import type { ExecutionContext, ScheduledController } from '@cloudflare/workers-
 // after a build has run, so we suppress the resolution error here.
 // @ts-ignore — build artifact
 import sveltekit from '../.svelte-kit/cloudflare/_worker.js';
-import { runCron, type CronEnv } from '$lib/server/cron';
+import { runCron, type CronEnv, type CronErrorReporter } from '$lib/server/cron';
 import { ADMIN_CRON_PATH, handleAdminCron, type AdminCronEnv } from '$lib/server/admin-cron';
+import { captureServerError } from '$lib/server/analytics';
 
 export default {
 	// Passed through untyped: the generated handler uses DOM `Request`, which workers-types' `ExportedHandler` rejects.
 	fetch(request: Request, env: AdminCronEnv, ctx: ExecutionContext) {
-		if (new URL(request.url).pathname === ADMIN_CRON_PATH) return handleAdminCron(request, env);
+		if (new URL(request.url).pathname === ADMIN_CRON_PATH) {
+			return handleAdminCron(request, env, cronErrorReporter(env, ctx));
+		}
 		return sveltekit.fetch(request, env, ctx);
 	},
 	scheduled(_event: ScheduledController, env: CronEnv, ctx: ExecutionContext) {
-		ctx.waitUntil(runCron(env).then((r) => console.log('cron run:', JSON.stringify(r))));
+		const reportError = cronErrorReporter(env, ctx);
+		ctx.waitUntil(
+			runCron(env, reportError).then(
+				(result) => console.log('cron run:', JSON.stringify(result)),
+				(err) => {
+					reportError(err, { where: 'cron', trigger: 'scheduled' });
+					throw err;
+				}
+			)
+		);
 	}
 };
+
+/** Sends cron failures to PostHog's error tracking. */
+function cronErrorReporter(env: CronEnv, ctx: ExecutionContext): CronErrorReporter {
+	const target = { key: env.POSTHOG_KEY, waitUntil: (p: Promise<unknown>) => ctx.waitUntil(p) };
+	return (error, context) => captureServerError(target, error, context);
+}

@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { runCron, type CronEnv } from '$lib/server/cron';
+import { runCron, type CronEnv, type CronErrorReporter } from '$lib/server/cron';
 
 export const ADMIN_CRON_PATH = '/admin/cron';
 
@@ -19,7 +19,11 @@ let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
  * stays closed even if the Access application is removed. `ctx.access` can't be used:
  * Workers with static assets run behind a router that doesn't pass it on.
  */
-export async function handleAdminCron(request: Request, env: AdminCronEnv): Promise<Response> {
+export async function handleAdminCron(
+	request: Request,
+	env: AdminCronEnv,
+	reportError: CronErrorReporter
+): Promise<Response> {
 	if (request.method !== 'GET' && request.method !== 'POST') {
 		return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, POST' } });
 	}
@@ -35,7 +39,10 @@ export async function handleAdminCron(request: Request, env: AdminCronEnv): Prom
 		return new Response('Forbidden', { status: 403 });
 	}
 
-	const result = await runCron(env);
+	const result = await runCron(env, reportError).catch((err) => {
+		reportError(err, { where: 'cron', trigger: 'manual' });
+		throw err;
+	});
 	console.log('cron run (manual):', JSON.stringify(result));
 	return Response.json(result, {
 		status: result.ok ? 200 : 502,

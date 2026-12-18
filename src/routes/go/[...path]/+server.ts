@@ -1,5 +1,5 @@
 import { PLACEMENTS, RACE_SLUG, isOneOf, type Partner } from '$lib/analytics/events';
-import { captureServer } from '$lib/server/analytics';
+import { captureServer, requestTarget } from '$lib/server/analytics';
 import type { RequestHandler } from './$types';
 
 const UTM = { utm_source: 'mallorcacyclingroads.cc', utm_medium: 'referral' };
@@ -21,13 +21,14 @@ interface PartnerLink {
  * `?from=<placement>`. Everyone is redirected, but only real browser navigations are
  * counted: crawlers and link previews rarely send `Sec-Fetch-Mode: navigate`.
  */
-export const GET: RequestHandler = ({ params, url, request, platform }) => {
+export const GET: RequestHandler = (event) => {
+	const { params, url, request } = event;
 	const link = parsePartnerLink(params.path ?? '');
 	if (!link) return new Response('Not found', { status: 404 });
 
 	if (request.headers.get('sec-fetch-mode') === 'navigate') {
 		const from = url.searchParams.get('from');
-		captureServer(platform, {
+		captureServer(requestTarget(event), {
 			event: 'partner_click',
 			...link,
 			placement: isOneOf(PLACEMENTS, from) ? from : undefined

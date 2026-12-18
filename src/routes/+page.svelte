@@ -2,6 +2,7 @@
 	import CyclingMap from '$lib/components/cycling-map.svelte';
 	import SiteHeader from '$lib/components/site-header.svelte';
 	import IslandLinks from '$lib/components/island-links.svelte';
+	import CookieConsent from '$lib/components/cookie-consent.svelte';
 	import { createRouteChecker } from '$lib/route-check.svelte';
 	import RouteCheckMenu from '$lib/components/route-check-menu.svelte';
 	import RouteCheckBanner from '$lib/components/route-check-banner.svelte';
@@ -104,5 +105,6 @@
 		class="relative h-[clamp(21rem,calc(100svh-24rem),34rem)] min-w-0 shrink-0 md:h-auto md:flex-1"
 	>
 		<CyclingMap {checker} {incidents} notes={data.notes} />
+		<CookieConsent />
 	</div>
 </main>

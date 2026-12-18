@@ -2,6 +2,5 @@
 User-agent: *
 Disallow: /auth/
 Disallow: /go/
-Disallow: /rlx/
 
 Sitemap: https://mallorcacyclingroads.cc/sitemap.xml

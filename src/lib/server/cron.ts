@@ -13,6 +13,8 @@ export interface CronEnv {
 	AI?: Ai;
 	CONSELL_POINTS_URL: string;
 	CONSELL_LINES_URL: string;
+	/** PostHog project key: cron failures go to its error tracking. Optional. */
+	POSTHOG_KEY?: string;
 }
 
 const R2_KEY = 'incidents.json';
@@ -35,8 +37,14 @@ function buildProviders(env: CronEnv): IncidentsProvider[] {
 	return [new ConsellDeMallorcaArcGisProvider(env.CONSELL_POINTS_URL, env.CONSELL_LINES_URL)];
 }
 
+/** Told about a failure the cron recovers from, so it can be tracked. */
+export type CronErrorReporter = (error: unknown, context: Record<string, string>) => void;
+
 /** Pulls from every provider, merges, and writes the result to R2. Partial-failure tolerant. */
-export async function runCron(env: CronEnv): Promise<CronResult> {
+export async function runCron(
+	env: CronEnv,
+	reportError: CronErrorReporter = () => {}
+): Promise<CronResult> {
 	const all: Incident[] = [];
 	const report: ProviderReport[] = [];
 	let anySucceeded = false;
@@ -51,6 +59,7 @@ export async function runCron(env: CronEnv): Promise<CronResult> {
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
 			console.error(`provider ${provider.name} failed:`, message);
+			reportError(err, { where: 'cron', provider: provider.name });
 			report.push({ name: provider.name, status: 'failed', error: message });
 		}
 	}

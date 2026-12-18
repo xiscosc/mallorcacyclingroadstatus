@@ -1,5 +1,5 @@
 import type { PostHog, PostHogConfig } from 'posthog-js';
-import { ANALYTICS_PROXY_PATH, POSTHOG_UI_ORIGIN } from './config';
+import { POSTHOG_PROXY_ORIGIN, POSTHOG_UI_ORIGIN } from './config';
 import type { ClientEvent } from './events';
 
 /**
@@ -20,7 +20,7 @@ export interface AnalyticsSettings {
 }
 
 const CONFIG: Partial<PostHogConfig> = {
-	api_host: ANALYTICS_PROXY_PATH,
+	api_host: POSTHOG_PROXY_ORIGIN,
 	ui_host: POSTHOG_UI_ORIGIN,
 	defaults: '2026-08-30',
 	// Pending or declined consent both count as "rejected": cookieless, nothing stored.
@@ -30,7 +30,9 @@ const CONFIG: Partial<PostHogConfig> = {
 	capture_exceptions: true,
 	capture_heatmaps: true,
 	capture_dead_clicks: true,
-	session_recording: { maskAllInputs: true }
+	session_recording: { maskAllInputs: true },
+	// Adds PostHog's ids to same-origin fetch calls, so server events join this visitor.
+	tracing_headers: typeof window === 'undefined' ? [] : [window.location.hostname]
 };
 
 /** Events sent before the SDK finished loading, flushed once it has. */
