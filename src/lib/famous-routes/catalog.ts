@@ -23,7 +23,8 @@ export type RouteFamily =
 	| 'sant-salvador'
 	| 'south-coast'
 	| 'randa-south'
-	| 'llevant';
+	| 'llevant'
+	| 'orient';
 
 export type FamousRouteDef = {
 	slug: string;
@@ -76,6 +77,7 @@ export const FAMOUS_ROUTE_DEFS: FamousRouteDef[] = [
 		['formentor-north', 'tramuntana-core', 'tramuntana-south-west'],
 		['Ma-10']
 	),
+	route('orient', 'palma', ['pla-central', 'tramuntana-raiguer', 'tramuntana-core'], ['Ma-2100']),
 	route('randa', 'palma', ['pla-central', 'south-migjorn'], ['Ma-5010', 'Ma-5017', 'Ma-5018']),
 	route(
 		'randa',
@@ -126,6 +128,7 @@ export const CLIMB_DEFS: ClimbDef[] = [
 		region: 'tramuntana-core'
 	},
 	{ slug: 'coll-d-orient', name: "Coll d'Orient", roads: ['Ma-2100'], region: 'tramuntana-core' },
+	{ slug: 'coll-d-honor', name: "Coll d'Honor", roads: ['Ma-2100'], region: 'tramuntana-core' },
 	{
 		slug: 'valldemossa',
 		name: 'Valldemossa',

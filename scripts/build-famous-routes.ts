@@ -38,6 +38,10 @@ const P = {
 	puigMajorTunnel: [2.774505, 39.79035],
 	collSaBatalla: [2.889688, 39.812465],
 	collOrient: [2.775228, 39.736551],
+	// Bunyola, where the Ma-2100 to Orient starts, and Coll d'Honor on it (OSM).
+	bunyola: [2.699492, 39.696622],
+	collHonor: [2.731342, 39.72723],
+	orient: [2.759768, 39.734385],
 	alaro: [2.792038, 39.708452],
 	andratx: [2.421186, 39.574679],
 	estellencs: [2.481122, 39.652833],
@@ -157,6 +161,7 @@ const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
 		P.llucmajor,
 		P.palma
 	],
+	'orient-from-palma': [P.palma, P.bunyola, P.collHonor, P.orient, P.collOrient, P.alaro, P.palma],
 	'sant-salvador-from-felanitx': [P.felanitx, P.santSalvador, P.portocolom, P.felanitx],
 	'south-coast-from-palma': [
 		P.palma,
@@ -180,6 +185,7 @@ const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
 	'cap-de-formentor': [P.portPollenca, P.mirador],
 	'coll-de-sa-batalla': [P.caimari, P.collSaBatalla],
 	'coll-d-orient': [P.alaro, P.collOrient],
+	'coll-d-honor': [P.bunyola, P.collHonor],
 	valldemossa: [P.esgleieta, P.valldemossa],
 	'sant-salvador': [P.felanitx, P.santSalvador],
 	cura: [P.randaVillage, P.santuariCura]

@@ -185,6 +185,8 @@
 	"famous_south_coast_description": "El extremo sur y llano de Mallorca: Campos, Colònia de Sant Jordi y el faro del Cap de ses Salines.",
 	"famous_llevant_name": "Llevant",
 	"famous_llevant_description": "Artà, Capdepera y el Coll des Vidriers en la costa este, lejos de las multitudes de la Tramuntana.",
+	"famous_orient_name": "Coll d'Honor y Orient",
+	"famous_orient_description": "De Bunyola por el Coll d'Honor al valle de Orient, luego el Coll d'Orient y bajada a Alaró.",
 	"famous_routes_title": "Rutas famosas",
 	"famous_routes_check": "Comprobar {route} en el mapa",
 	"famous_routes_clear": "Libre hoy",
