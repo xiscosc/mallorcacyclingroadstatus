@@ -45,7 +45,27 @@ const P = {
 	valldemossa: [2.621933, 39.711218],
 	esgleieta: [2.640351, 39.655117],
 	deia: [2.648588, 39.747658],
-	mirador: [3.110557, 39.928818]
+	mirador: [3.110557, 39.928818],
+	felanitx: [3.1478, 39.4697],
+	porreres: [3.0233, 39.5128],
+	llucmajor: [2.8908, 39.4903],
+	randa: [2.9045, 39.5149],
+	cura: [2.9158, 39.5249],
+	randaFoot: [2.8951, 39.4994],
+	algaida: [2.8933, 39.5594],
+	campos: [3.0178, 39.4308],
+	colonia: [2.9992, 39.3167],
+	capSalines: [3.0525, 39.267],
+	santanyi: [3.1283, 39.3542],
+	santSalvador: [3.1884, 39.4543],
+	portocolom: [3.252, 39.4262],
+	portoCristo: [3.3315, 39.5425],
+	manacor: [3.2096, 39.5696],
+	arta: [3.35, 39.6936],
+	capdepera: [3.433, 39.704],
+	calaRatjada: [3.4627, 39.7],
+	sonServera: [3.3585, 39.6195],
+	collVidriers: [3.4, 39.67]
 } satisfies Record<string, LngLat>;
 
 const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
@@ -106,7 +126,31 @@ const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
 		P.banyalbufar,
 		P.valldemossa,
 		P.palma
-	]
+	],
+	'randa-from-palma': [P.palma, P.llucmajor, P.cura, P.algaida, P.palma],
+	'randa-from-felanitx': [P.felanitx, P.porreres, P.cura, P.porreres, P.felanitx],
+	'randa-south-from-palma': [
+		P.palma,
+		P.llucmajor,
+		P.randa,
+		P.porreres,
+		P.campos,
+		P.llucmajor,
+		P.palma
+	],
+	'sant-salvador-from-felanitx': [P.felanitx, P.santSalvador, P.portocolom, P.felanitx],
+	'south-coast-from-palma': [
+		P.palma,
+		P.llucmajor,
+		P.campos,
+		P.capSalines,
+		P.campos,
+		P.llucmajor,
+		P.palma
+	],
+	'south-coast-from-felanitx': [P.felanitx, P.santanyi, P.capSalines, P.campos, P.felanitx],
+	'llevant-from-arta': [P.arta, P.capdepera, P.collVidriers, P.sonServera, P.arta],
+	'llevant-from-felanitx': [P.felanitx, P.portocolom, P.portoCristo, P.manacor, P.felanitx]
 };
 
 /** Foot → summit. */
@@ -117,10 +161,16 @@ const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
 	'cap-de-formentor': [P.portPollenca, P.mirador],
 	'coll-de-sa-batalla': [P.caimari, P.collSaBatalla],
 	'coll-d-orient': [P.alaro, P.collOrient],
-	valldemossa: [P.esgleieta, P.valldemossa]
+	valldemossa: [P.esgleieta, P.valldemossa],
+	'sant-salvador': [P.felanitx, P.santSalvador],
+	randa: [P.randaFoot, P.randa],
+	cura: [P.randaFoot, P.cura]
 };
 
-const EXCLUDED_HIGHWAYS = new Set(['motorway', 'motorway_link', 'footway', 'path', 'track']);
+const EXCLUDED_HIGHWAYS = new Set(['motorway', 'motorway_link', 'footway']);
+/** Unpaved ways: a short mis-tagged stretch on a sanctuary road is tolerated, a real track is not. */
+const UNPAVED_HIGHWAYS = new Set(['path', 'track']);
+const MAX_UNPAVED_M = 150;
 /** Mountain-road tunnels are short; the Sóller tunnel (banned for bikes) is about 3 km. */
 const MAX_TUNNEL_M = 1000;
 
@@ -129,6 +179,8 @@ type Routed = {
 	elevations: number[];
 	/** OSM `highway` values along the route. */
 	highways: Set<string>;
+	/** Metres on `path`/`track` ways. */
+	unpavedM: number;
 	/** Length of the longest run of stretches tagged `tunnel=yes`, in metres. */
 	longestTunnelM: number;
 };
@@ -171,21 +223,26 @@ async function brouter(points: LngLat[]): Promise<Routed> {
  * row per stretch with its length (`Distance`, metres) and OSM tags (`WayTags`, `key=value`).
  * BRouter reports no road numbers or names.
  */
-function roadsUsed([header, ...rows]: string[][]): Pick<Routed, 'highways' | 'longestTunnelM'> {
+function roadsUsed([header, ...rows]: string[][]): Pick<
+	Routed,
+	'highways' | 'longestTunnelM' | 'unpavedM'
+> {
 	const tagsCol = header?.indexOf('WayTags') ?? -1;
 	const distCol = header?.indexOf('Distance') ?? -1;
 	const highways = new Set<string>();
 	let longestTunnelM = 0;
 	let tunnelM = 0;
+	let unpavedM = 0;
 	for (const row of rows) {
 		const tags = Object.fromEntries(
 			(row[tagsCol] ?? '').split(' ').map((kv) => kv.split('=') as [string, string])
 		);
 		if (tags.highway) highways.add(tags.highway);
+		if (UNPAVED_HIGHWAYS.has(tags.highway)) unpavedM += Number(row[distCol] ?? 0);
 		tunnelM = tags.tunnel === 'yes' ? tunnelM + Number(row[distCol] ?? 0) : 0;
 		longestTunnelM = Math.max(longestTunnelM, tunnelM);
 	}
-	return { highways, longestTunnelM };
+	return { highways, longestTunnelM, unpavedM };
 }
 
 function guard(slug: string, routed: Routed): void {
@@ -195,6 +252,10 @@ function guard(slug: string, routed: Routed): void {
 	for (const h of routed.highways) if (EXCLUDED_HIGHWAYS.has(h)) problems.push(`uses a ${h}`);
 	if (routed.longestTunnelM >= MAX_TUNNEL_M)
 		problems.push(`goes through a ${Math.round(routed.longestTunnelM)} m tunnel`);
+	if (routed.unpavedM > MAX_UNPAVED_M)
+		problems.push(`${Math.round(routed.unpavedM)} m on paths or tracks`);
+	if (routed.unpavedM)
+		console.warn(slug, `has ${Math.round(routed.unpavedM)} m of path/track: check it`);
 	if (problems.length) throw new Error(`${slug}: ${problems.join(', ')}`);
 }
 

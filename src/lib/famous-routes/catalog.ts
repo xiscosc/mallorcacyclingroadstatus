@@ -4,9 +4,26 @@
  * SRTM heights) into `./data/` — never hand-edit those files, rerun the script.
  */
 
-export const START_NAME = { palma: 'Palma', pollenca: 'Pollença', alcudia: 'Alcúdia' };
+export const START_NAME = {
+	palma: 'Palma',
+	pollenca: 'Pollença',
+	alcudia: 'Alcúdia',
+	felanitx: 'Felanitx',
+	arta: 'Artà'
+};
+/** Start towns shown as tabs on the home page; the rest only appear on /routes. */
+export const HOME_STARTS: RouteStart[] = ['palma', 'pollenca', 'alcudia'];
 export type RouteStart = keyof typeof START_NAME;
-export type RouteFamily = 'sa-calobra' | 'formentor' | 'puig-major' | 'coast';
+export type RouteFamily =
+	| 'sa-calobra'
+	| 'formentor'
+	| 'puig-major'
+	| 'coast'
+	| 'randa'
+	| 'sant-salvador'
+	| 'south-coast'
+	| 'randa-south'
+	| 'llevant';
 
 export type FamousRouteDef = {
 	slug: string;
@@ -58,7 +75,30 @@ export const FAMOUS_ROUTE_DEFS: FamousRouteDef[] = [
 		'alcudia',
 		['formentor-north', 'tramuntana-core', 'tramuntana-south-west'],
 		['Ma-10']
-	)
+	),
+	route('randa', 'palma', ['pla-central', 'south-migjorn'], ['Ma-5010', 'Ma-5017', 'Ma-5018']),
+	route(
+		'randa',
+		'felanitx',
+		['south-migjorn', 'migjorn-southeast'],
+		['Ma-5100', 'Ma-5010', 'Ma-5018']
+	),
+	route(
+		'randa-south',
+		'palma',
+		['pla-central', 'south-migjorn'],
+		['Ma-5010', 'Ma-5017', 'Ma-5040']
+	),
+	route('sant-salvador', 'felanitx', ['migjorn-southeast'], ['Ma-4011', 'Ma-4010', 'Ma-4012']),
+	route('south-coast', 'palma', ['south-migjorn'], ['Ma-6014', 'Ma-6100', 'Ma-6110']),
+	route(
+		'south-coast',
+		'felanitx',
+		['migjorn-southeast', 'south-migjorn'],
+		['Ma-14', 'Ma-6100', 'Ma-6110', 'Ma-5120']
+	),
+	route('llevant', 'arta', ['llevant'], ['Ma-4040', 'Ma-4050', 'Ma-4042', 'Ma-15']),
+	route('llevant', 'felanitx', ['migjorn-southeast', 'llevant'], ['Ma-4014', 'Ma-4020', 'Ma-4010'])
 ];
 
 export type ClimbDef = {
@@ -91,5 +131,13 @@ export const CLIMB_DEFS: ClimbDef[] = [
 		name: 'Valldemossa',
 		roads: ['Ma-1110'],
 		region: 'tramuntana-south-west'
-	}
+	},
+	{
+		slug: 'sant-salvador',
+		name: 'Sant Salvador',
+		roads: ['Ma-4011'],
+		region: 'migjorn-southeast'
+	},
+	{ slug: 'randa', name: 'Randa', roads: ['Ma-5017'], region: 'south-migjorn' },
+	{ slug: 'cura', name: 'Santuari de Cura', roads: ['Ma-5018'], region: 'south-migjorn' }
 ];

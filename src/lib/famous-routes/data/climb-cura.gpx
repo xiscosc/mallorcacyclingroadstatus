@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="mallorcacyclingroads.cc" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>Santuari de Cura</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata>
+<trk><name>Santuari de Cura</name><trkseg>
+<trkpt lat="39.4994" lon="2.89514"><ele>159</ele></trkpt>
+<trkpt lat="39.50065" lon="2.89556"><ele>161</ele></trkpt>
+<trkpt lat="39.50131" lon="2.89588"><ele>163</ele></trkpt>
+<trkpt lat="39.50321" lon="2.89731"><ele>167</ele></trkpt>
+<trkpt lat="39.50909" lon="2.90061"><ele>179</ele></trkpt>
+<trkpt lat="39.5149" lon="2.90449"><ele>212</ele></trkpt>
+<trkpt lat="39.51514" lon="2.9046"><ele>214</ele></trkpt>
+<trkpt lat="39.51676" lon="2.90497"><ele>223</ele></trkpt>
+<trkpt lat="39.51871" lon="2.90516"><ele>227</ele></trkpt>
+<trkpt lat="39.52431" lon="2.90671"><ele>243</ele></trkpt>
+<trkpt lat="39.52434" lon="2.90689"><ele>244</ele></trkpt>
+<trkpt lat="39.52493" lon="2.90801"><ele>251</ele></trkpt>
+<trkpt lat="39.52521" lon="2.90919"><ele>253</ele></trkpt>
+<trkpt lat="39.52623" lon="2.91103"><ele>266</ele></trkpt>
+<trkpt lat="39.52649" lon="2.9113"><ele>270</ele></trkpt>
+<trkpt lat="39.52685" lon="2.912"><ele>273</ele></trkpt>
+<trkpt lat="39.52715" lon="2.91241"><ele>275</ele></trkpt>
+<trkpt lat="39.52717" lon="2.91291"><ele>276</ele></trkpt>
+<trkpt lat="39.5266" lon="2.91415"><ele>282</ele></trkpt>
+<trkpt lat="39.52643" lon="2.91491"><ele>286</ele></trkpt>
+<trkpt lat="39.52622" lon="2.91553"><ele>289</ele></trkpt>
+<trkpt lat="39.52624" lon="2.9156"><ele>290</ele></trkpt>
+<trkpt lat="39.52596" lon="2.91582"><ele>294</ele></trkpt>
+<trkpt lat="39.52557" lon="2.91662"><ele>298</ele></trkpt>
+<trkpt lat="39.52556" lon="2.91708"><ele>303</ele></trkpt>
+<trkpt lat="39.52533" lon="2.91752"><ele>307</ele></trkpt>
+<trkpt lat="39.5247" lon="2.91803"><ele>312</ele></trkpt>
+<trkpt lat="39.52459" lon="2.91827"><ele>314</ele></trkpt>
+<trkpt lat="39.5245" lon="2.91826"><ele>313</ele></trkpt>
+<trkpt lat="39.52431" lon="2.91812"><ele>316</ele></trkpt>
+<trkpt lat="39.52432" lon="2.91801"><ele>317</ele></trkpt>
+<trkpt lat="39.52464" lon="2.91735"><ele>320</ele></trkpt>
+<trkpt lat="39.52501" lon="2.91637"><ele>320</ele></trkpt>
+<trkpt lat="39.525" lon="2.91612"><ele>323</ele></trkpt>
+<trkpt lat="39.52489" lon="2.91581"><ele>327</ele></trkpt>
+</trkseg></trk>
+</gpx>

@@ -10,7 +10,12 @@ function trackName(def: FamousRouteDef | ClimbDef) {
 		'sa-calobra': 'Sa Calobra & Lluc',
 		formentor: 'Cap de Formentor',
 		'puig-major': 'Puig Major & Sóller',
-		coast: 'Costa de Tramuntana'
+		coast: 'Costa de Tramuntana',
+		randa: 'Randa & Cura',
+		'randa-south': 'Randa & Campos',
+		'sant-salvador': 'Sant Salvador',
+		'south-coast': 'Cap de ses Salines',
+		llevant: 'Llevant'
 	}[def.family];
 	return `${START_NAME[def.start]} – ${destination}`;
 }

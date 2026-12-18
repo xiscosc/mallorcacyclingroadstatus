@@ -5,6 +5,7 @@
 	import {
 		CLIMBS,
 		FAMOUS_ROUTES,
+		HOME_STARTS,
 		START_NAME,
 		trackName,
 		type CatalogTrack,
@@ -25,7 +26,10 @@
 		group?: RouteStart | 'climbs';
 	} = $props();
 
-	const starts = Object.keys(START_NAME) as RouteStart[];
+	// A route opened from a link may start outside the home tabs: show its tab too.
+	const starts = $derived(
+		group === 'climbs' || HOME_STARTS.includes(group) ? HOME_STARTS : [...HOME_STARTS, group]
+	);
 	const tracks = $derived(
 		group === 'climbs' ? CLIMBS : FAMOUS_ROUTES.filter((track) => track.start === group)
 	);
