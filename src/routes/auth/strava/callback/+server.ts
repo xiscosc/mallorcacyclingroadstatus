@@ -1,5 +1,6 @@
 import { OAuth2RequestError } from 'arctic';
 import { error, redirect } from '@sveltejs/kit';
+import type { StravaOutcome } from '$lib/analytics/events';
 import { captureServer } from '$lib/server/analytics';
 import {
 	STRAVA_ATHLETE_ID_COOKIE,
@@ -22,12 +23,12 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 	// The athlete declined on Strava's consent screen (`error=access_denied`): not a
 	// failure worth an error page, just go back to the map.
 	if (url.searchParams.has('error')) {
-		captureServer(platform, { event: 'strava_connected', outcome: 'denied' });
+		reportConnect(platform, 'denied');
 		redirect(302, '/');
 	}
 
 	if (!code || !state || !storedState || state !== storedState) {
-		captureServer(platform, { event: 'strava_connected', outcome: 'failed' });
+		reportConnect(platform, 'failed');
 		error(400, 'Invalid OAuth state');
 	}
 
@@ -37,7 +38,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 	try {
 		tokens = await strava.validateAuthorizationCode(code);
 	} catch (err) {
-		captureServer(platform, { event: 'strava_connected', outcome: 'failed' });
+		reportConnect(platform, 'failed');
 		if (err instanceof OAuth2RequestError) {
 			error(400, `Strava authorization failed: ${err.description ?? err.message}`);
 		}
@@ -65,7 +66,11 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
 		cookies.set(STRAVA_ATHLETE_ID_COOKIE, String(athleteId), cookieOpts);
 	}
 
-	captureServer(platform, { event: 'strava_connected', outcome: 'ok' });
+	reportConnect(platform, 'ok');
 	// Lets the page reopen the Strava dialog the athlete left from.
 	redirect(302, '/?strava=connected');
 };
+
+function reportConnect(platform: App.Platform | undefined, outcome: StravaOutcome): void {
+	captureServer(platform, { event: 'strava_connected', outcome });
+}

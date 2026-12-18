@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { analytics, resetCookieChoice } from '$lib/analytics/client.svelte';
 	import * as Accordion from '$lib/components/ui/accordion';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -208,6 +209,14 @@
 							<span class="font-medium text-foreground">{m.support_privacy_analytics_strong()}</span
 							>
 							{m.support_privacy_analytics_rest()}
+							{#if analytics.consent}
+								<button
+									type="button"
+									onclick={resetCookieChoice}
+									class="underline underline-offset-2 hover:text-foreground"
+									>{m.support_privacy_cookie_settings()}</button
+								>.
+							{/if}
 						</li>
 					</ul>
 					<p>

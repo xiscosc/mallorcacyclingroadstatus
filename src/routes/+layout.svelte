@@ -8,7 +8,8 @@
 		locales,
 		localizeUrl
 	} from '$lib/paraglide/runtime';
-	import { initAnalytics } from '$lib/analytics';
+	import { initAnalytics } from '$lib/analytics/client.svelte';
+	import CookieBanner from '$lib/components/cookie-banner.svelte';
 	import './layout.css';
 
 	let { children, data } = $props();
@@ -135,3 +136,4 @@
 >
 	{@render children()}
 </div>
+<CookieBanner />

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { partnerHref } from '$lib/analytics';
+	import { partnerHref } from '$lib/analytics/partner-links';
 	import { m } from '$lib/paraglide/messages';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 

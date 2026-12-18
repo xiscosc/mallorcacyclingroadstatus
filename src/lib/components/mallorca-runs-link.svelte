@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { raceHref, type Placement } from '$lib/analytics';
+	import type { Placement } from '$lib/analytics/events';
+	import { raceHref } from '$lib/analytics/partner-links';
 	import { m } from '$lib/paraglide/messages';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 

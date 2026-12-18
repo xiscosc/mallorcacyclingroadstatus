@@ -97,8 +97,8 @@
 	"support_roads_missing_intro": "¿Falta alguna carretera por la que ruedas? Escríbeme a",
 	"support_roads_missing_outro": "y la añadiré.",
 	"support_privacy_heading": "Privacidad y datos personales",
-	"support_privacy_lead_strong": "Esta web no recopila ni almacena datos personales.",
-	"support_privacy_lead_rest": "No hay cuentas de usuario ni cookies de seguimiento.",
+	"support_privacy_lead_strong": "Guardamos los mínimos datos posibles.",
+	"support_privacy_lead_rest": "No hay cuentas de usuario y solo usamos cookies de analítica si las aceptas.",
 	"support_privacy_gpx_strong": "Los archivos GPX",
 	"support_privacy_gpx_rest": "se procesan íntegramente en tu navegador. Nunca se suben a nuestro servidor.",
 	"support_privacy_komoot_strong": "Las URLs de Komoot",
@@ -109,7 +109,7 @@
 	"support_privacy_share_strong": "Los enlaces para compartir",
 	"support_privacy_share_rest": "guardan una copia simplificada de tu ruta en nuestro servidor durante 3 días y después se borra automáticamente. Quien tenga el enlace puede ver la ruta durante ese tiempo, incluido quizá su punto de inicio. En las rutas de Strava, la página compartida solo muestra los cortes en la ruta, no la ruta en sí, con un enlace para verla en Strava.",
 	"support_privacy_analytics_strong": "Las estadísticas de uso",
-	"support_privacy_analytics_rest": "se cuentan de forma anónima con PostHog, alojado en la UE (Fráncfort), sin cookies y sin guardar nada en tu navegador. Contamos cómo compruebas una ruta (GPX, Komoot, Strava o enlace compartido), si encuentra cortes, si eliges una fecha, los clics en los enlaces de nuestros socios, y tu idioma y país. Nunca se envían tu ruta, tu archivo ni tu cuenta de Strava, y tu dirección IP no se guarda.",
+	"support_privacy_analytics_rest": "se recogen con PostHog, alojado en la UE (Fráncfort). Hasta que elijas, o si las rechazas, solo contamos las visitas y las comprobaciones de rutas de forma anónima, sin cookies. Si las aceptas, PostHog usa cookies y graba tus sesiones (lo que se ve en pantalla, los clics y el desplazamiento; lo que escribas queda oculto) para ayudarnos a mejorar la web. Los eventos de analítica nunca incluyen tu ruta, tu archivo GPX ni tu cuenta de Strava.",
 	"support_privacy_outro_intro": "¿Dudas de privacidad o quieres más info? Escríbeme a",
 	"support_back_to_map": "Volver al mapa",
 	"region_tramuntana_core": "Tramuntana central",
@@ -129,5 +129,11 @@
 	"region_migjorn": "Migjorn / Sureste",
 	"region_migjorn_description": "Zona de Felanitx y Santanyí: Sant Salvador, Portocolom y Cales de Mallorca.",
 	"region_south": "Sur / Migjorn",
-	"region_south_description": "Llucmajor, Randa, Porreres, Campos y la costa de Santanyí."
+	"region_south_description": "Llucmajor, Randa, Porreres, Campos y la costa de Santanyí.",
+	"cookie_banner_label": "Elección de cookies",
+	"cookie_banner_text": "¿Podemos usar cookies? Nos muestran cómo se usa la web, incluidas grabaciones de las sesiones, para poder mejorarla. Sin ellas solo contamos las visitas de forma anónima.",
+	"cookie_banner_more": "Más información",
+	"cookie_banner_accept": "Aceptar",
+	"cookie_banner_decline": "Rechazar",
+	"support_privacy_cookie_settings": "Cambiar tu elección de cookies"
 }

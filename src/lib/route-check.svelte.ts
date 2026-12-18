@@ -5,7 +5,8 @@ import { fetchStravaRouteGpx, parseStravaUrl } from './strava';
 import { isBusOnlyClosure } from './cycling-roads';
 import type { Incident } from '$lib/incidents';
 import { m } from '$lib/paraglide/messages';
-import { track as trackEvent, type Failure, type RouteSource } from '$lib/analytics';
+import { track as trackEvent } from '$lib/analytics/client.svelte';
+import type { Failure, RouteSource } from '$lib/analytics/events';
 import { DateTime } from 'luxon';
 
 // Mallorca (incl. Cabrera) padded by ~100 km: loose on purpose, it only rejects routes elsewhere.
@@ -13,16 +14,22 @@ const AREA = { west: 1.09, east: 4.68, south: 38.23, north: 40.87 };
 const inArea = ([lng, lat]: [number, number]) =>
 	lng >= AREA.west && lng <= AREA.east && lat >= AREA.south && lat <= AREA.north;
 
-/** Why a check failed, for analytics: errors are tagged where the cause is known. */
-const failures = new WeakMap<object, Failure>();
-const failWith =
+/** A failed route check: `message` is shown to the rider, `failure` goes to analytics. */
+class RouteCheckError extends Error {
+	constructor(
+		readonly failure: Failure,
+		message: string
+	) {
+		super(message);
+	}
+}
+
+/** Rethrows whatever a step threw as a `RouteCheckError` with this failure code. */
+const failAs =
 	(failure: Failure) =>
 	(err: unknown): never => {
-		if (err && typeof err === 'object' && !failures.has(err)) failures.set(err, failure);
-		throw err;
+		throw new RouteCheckError(failure, err instanceof Error ? err.message : String(err));
 	};
-const failureOf = (err: unknown, fallback: Failure): Failure =>
-	(typeof err === 'object' && err !== null && failures.get(err)) || fallback;
 
 /** Maps the `?/komoot` action's `fail()` to a failure code. */
 function komootFailure(status: number, message: string | undefined): Failure {
@@ -53,23 +60,6 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 	let source: RouteSource | null = null;
 	let datePicked = false;
 
-	/** Counts one finished check: what it found, or why it failed. */
-	function reportCheck(from: RouteSource, failure: Failure | null): void {
-		source = from;
-		datePicked = false;
-		if (failure) {
-			trackEvent({ event: 'route_checked', source: from, outcome: 'error', failure });
-			return;
-		}
-		const count = affected?.length ?? 0;
-		trackEvent({
-			event: 'route_checked',
-			source: from,
-			outcome: count ? 'blocked' : 'clear',
-			affected_count: count
-		});
-	}
-
 	const affectedIds = $derived(
 		// Rebuilt by `$derived` on every change and never mutated, so a plain Set is enough.
 		new Set([...(affected?.map((i) => i.id) ?? []), ...(busOnly?.map((i) => i.id) ?? [])])
@@ -88,7 +78,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 
 	async function checkTrack(parsed: ParsedGpx): Promise<void> {
 		if (!parsed.coordinates.every(inArea)) {
-			failWith('outside_area')(new Error(m.error_route_outside_mallorca()));
+			throw new RouteCheckError('outside_area', m.error_route_outside_mallorca());
 		}
 		// Yield once so the loader paints before we start the distance math.
 		await new Promise((r) => setTimeout(r, 0));
@@ -100,133 +90,134 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		affected = hits.filter((h) => !isBusOnlyClosure(h));
 	}
 
-	async function loadGpx(file: File): Promise<void> {
-		error = null;
-		track = null;
-		affected = null;
-		busOnly = null;
-		stravaRouteId = null;
-		routeHidden = false;
-		rideDate = '';
+	/**
+	 * Clears the previous route, runs one check and reports it. A thrown `RouteCheckError`
+	 * carries its own message and failure code; anything else falls back to `otherwise`.
+	 */
+	async function runCheck(
+		from: RouteSource,
+		otherwise: { failure: Failure; message: string },
+		check: () => Promise<void>
+	): Promise<void> {
+		clear();
 		isProcessing = true;
 		try {
-			const text = await file.text();
-			await checkTrack(parseGpx(text));
-			reportCheck('gpx', null);
+			await check();
+			reportResult(from);
 		} catch (err) {
-			error = err instanceof Error ? err.message : m.error_failed_parse_gpx();
-			reportCheck('gpx', failureOf(err, 'bad_file'));
+			error = err instanceof Error ? err.message : otherwise.message;
+			reportFailure(from, err instanceof RouteCheckError ? err.failure : otherwise.failure);
 		} finally {
 			isProcessing = false;
 		}
 	}
 
-	async function loadKomoot(url: string, turnstileToken: string): Promise<void> {
-		error = null;
-		track = null;
-		affected = null;
-		busOnly = null;
-		stravaRouteId = null;
-		routeHidden = false;
-		rideDate = '';
-		isProcessing = true;
-		try {
-			const form = new FormData();
-			form.set('url', url);
-			form.set('cf-turnstile-response', turnstileToken);
-			const res = await fetch('?/komoot', { method: 'POST', body: form });
-			const result = deserialize(await res.text());
-			if (result.type === 'failure') {
-				const message = (result.data as { error?: string } | undefined)?.error;
-				error = message ?? m.error_komoot_request_failed();
-				reportCheck('komoot', komootFailure(result.status, message));
-				return;
-			}
-			if (result.type !== 'success' || !result.data) {
-				error = m.error_unexpected_response();
-				reportCheck('komoot', 'other');
-				return;
-			}
-			const data = result.data as { name?: string; coordinates: [number, number][] };
-			await checkTrack({ name: data.name, coordinates: data.coordinates });
-			reportCheck('komoot', null);
-		} catch (err) {
-			error = err instanceof Error ? err.message : m.error_failed_load_komoot();
-			reportCheck('komoot', failureOf(err, 'fetch_failed'));
-		} finally {
-			isProcessing = false;
-		}
+	function reportResult(from: RouteSource): void {
+		startTrackingDatePick(from);
+		const count = affected?.length ?? 0;
+		trackEvent({
+			event: 'route_checked',
+			source: from,
+			outcome: count ? 'blocked' : 'clear',
+			affected_count: count
+		});
 	}
 
-	async function loadStravaRouteId(routeId: string, accessToken: string): Promise<void> {
-		error = null;
-		track = null;
-		affected = null;
-		busOnly = null;
-		stravaRouteId = null;
-		routeHidden = false;
-		rideDate = '';
-		isProcessing = true;
-		try {
-			const gpx = await fetchStravaRouteGpx(routeId, accessToken.trim()).catch(
-				failWith('fetch_failed')
+	function reportFailure(from: RouteSource, failure: Failure): void {
+		startTrackingDatePick(from);
+		trackEvent({ event: 'route_checked', source: from, outcome: 'error', failure });
+	}
+
+	function startTrackingDatePick(from: RouteSource): void {
+		source = from;
+		datePicked = false;
+	}
+
+	function reportDatePick(): void {
+		if (!source || datePicked) return;
+		datePicked = true;
+		trackEvent({ event: 'ride_date_picked', source });
+	}
+
+	function loadGpx(file: File): Promise<void> {
+		return runCheck('gpx', { failure: 'bad_file', message: m.error_failed_parse_gpx() }, async () =>
+			checkTrack(parseGpx(await file.text()))
+		);
+	}
+
+	function loadKomoot(url: string, turnstileToken: string): Promise<void> {
+		return runCheck(
+			'komoot',
+			{ failure: 'fetch_failed', message: m.error_failed_load_komoot() },
+			async () => checkTrack(await fetchKomootRoute(url, turnstileToken))
+		);
+	}
+
+	async function fetchKomootRoute(url: string, turnstileToken: string): Promise<ParsedGpx> {
+		const form = new FormData();
+		form.set('url', url);
+		form.set('cf-turnstile-response', turnstileToken);
+		const res = await fetch('?/komoot', { method: 'POST', body: form });
+		const result = deserialize(await res.text());
+		if (result.type === 'failure') {
+			const message = (result.data as { error?: string } | undefined)?.error;
+			throw new RouteCheckError(
+				komootFailure(result.status, message),
+				message ?? m.error_komoot_request_failed()
 			);
-			await checkTrack(parseGpx(gpx));
-			stravaRouteId = routeId;
-			reportCheck('strava', null);
-		} catch (err) {
-			error = err instanceof Error ? err.message : m.error_failed_load_strava();
-			reportCheck('strava', failureOf(err, 'bad_file'));
-		} finally {
-			isProcessing = false;
 		}
+		if (result.type !== 'success' || !result.data) {
+			throw new RouteCheckError('other', m.error_unexpected_response());
+		}
+		const data = result.data as { name?: string; coordinates: [number, number][] };
+		return { name: data.name, coordinates: data.coordinates };
+	}
+
+	function loadStrava(url: string, accessToken: string): Promise<void> {
+		return runStravaCheck(async () => {
+			const parsed = parseStravaUrl(url);
+			if (!parsed) throw new RouteCheckError('bad_url', m.error_invalid_strava_url());
+			await checkStravaRoute(parsed.routeId, accessToken);
+		});
+	}
+
+	function loadStravaRouteId(routeId: string, accessToken: string): Promise<void> {
+		return runStravaCheck(() => checkStravaRoute(routeId, accessToken));
+	}
+
+	function runStravaCheck(check: () => Promise<void>): Promise<void> {
+		return runCheck(
+			'strava',
+			{ failure: 'bad_file', message: m.error_failed_load_strava() },
+			check
+		);
+	}
+
+	async function checkStravaRoute(routeId: string, accessToken: string): Promise<void> {
+		const gpx = await fetchStravaRouteGpx(routeId, accessToken.trim()).catch(
+			failAs('fetch_failed')
+		);
+		await checkTrack(parseGpx(gpx));
+		stravaRouteId = routeId;
 	}
 
 	/** A route from a share link; `null` when the share has expired or never existed. */
-	async function loadShared(shared: StoredShare | null): Promise<void> {
-		error = null;
-		track = null;
-		affected = null;
-		busOnly = null;
-		stravaRouteId = null;
-		routeHidden = false;
-		rideDate = '';
-		if (!shared) {
-			error = m.error_invalid_share_link();
-			reportCheck('share', 'expired_share');
-			return;
-		}
-		isProcessing = true;
-		try {
-			// Shares hold a simplified route: refill it so the point-based check can't skip a closure.
-			const coordinates = densify(shared.coordinates, DENSIFY_M);
-			await checkTrack({ name: shared.name, coordinates });
-			rideDate = shared.date ?? '';
-			stravaRouteId = shared.strava?.routeId ?? null;
-			routeHidden = !!shared.strava;
-			reportCheck('share', null);
-		} catch (err) {
-			error = err instanceof Error ? err.message : m.error_invalid_share_link();
-			reportCheck('share', failureOf(err, 'other'));
-		} finally {
-			isProcessing = false;
-		}
-	}
-
-	async function loadStrava(url: string, accessToken: string): Promise<void> {
-		const parsed = parseStravaUrl(url);
-		if (!parsed) {
-			error = m.error_invalid_strava_url();
-			reportCheck('strava', 'bad_url');
-			track = null;
-			affected = null;
-			busOnly = null;
-			stravaRouteId = null;
-			routeHidden = false;
-			rideDate = '';
-			return;
-		}
-		await loadStravaRouteId(parsed.routeId, accessToken);
+	function loadShared(shared: StoredShare | null): Promise<void> {
+		return runCheck(
+			'share',
+			{ failure: 'other', message: m.error_invalid_share_link() },
+			async () => {
+				if (!shared) throw new RouteCheckError('expired_share', m.error_invalid_share_link());
+				// Shares hold a simplified route: refill it so the point-based check can't skip a closure.
+				await checkTrack({
+					name: shared.name,
+					coordinates: densify(shared.coordinates, DENSIFY_M)
+				});
+				rideDate = shared.date ?? '';
+				stravaRouteId = shared.strava?.routeId ?? null;
+				routeHidden = !!shared.strava;
+			}
+		);
 	}
 
 	function clear(): void {
@@ -270,10 +261,7 @@ export function createRouteChecker(getIncidents: () => Incident[]) {
 		/** Only the rider's own picks come through here; loaders set the date directly. */
 		set rideDate(value: string) {
 			rideDate = value;
-			if (value && source && !datePicked) {
-				datePicked = true;
-				trackEvent({ event: 'ride_date_picked', source });
-			}
+			if (value) reportDatePick();
 		},
 		onRideDate,
 		loadGpx,
