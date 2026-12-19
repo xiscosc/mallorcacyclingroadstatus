@@ -37,7 +37,7 @@ export const trackingContextHandle: Handle = ({ event, resolve }) => {
 
 export function requestTarget(event: Pick<RequestEvent, 'platform' | 'locals'>) {
 	const { platform, locals } = event;
-	if (!platform) return undefined;
+	if (!platform || !locals.trackingContext) return undefined;
 	return {
 		key: platform.env.POSTHOG_KEY,
 		waitUntil: (promise: Promise<unknown>) => platform.context.waitUntil(promise),
