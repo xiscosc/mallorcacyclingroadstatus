@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localizedPath } from '$lib/seo';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { EXPLORE_LINKS } from '$lib/explore';
@@ -21,7 +22,9 @@
 			{@const Icon = link.icon}
 			<DropdownMenu.Item>
 				{#snippet child({ props })}
-					<a {...props} href={link.href}><Icon class="size-4 opacity-70" />{link.label()}</a>
+					<a {...props} href={localizedPath(link.href)}
+						><Icon class="size-4 opacity-70" />{link.label()}</a
+					>
 				{/snippet}
 			</DropdownMenu.Item>
 		{/each}

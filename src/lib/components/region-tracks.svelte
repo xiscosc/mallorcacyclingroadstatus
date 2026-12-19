@@ -2,7 +2,7 @@
 	import { CLIMBS, FAMOUS_ROUTES } from '$lib/famous-routes';
 	import TrackList from './track-list.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 
 	let { regionId }: { regionId: string } = $props();
 	const routes = $derived(FAMOUS_ROUTES.filter((route) => route.regions.includes(regionId)));
@@ -21,7 +21,7 @@
 {:else}
 	<p class="mb-6 text-sm text-muted-foreground">
 		{m.region_no_tracks()}
-		<a href={resolve('/routes')} class="font-semibold underline underline-offset-2"
+		<a href={pageHref('/routes')} class="font-semibold underline underline-offset-2"
 			>{m.famous_routes_all()}</a
 		>
 	</p>

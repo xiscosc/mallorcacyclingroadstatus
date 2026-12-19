@@ -1,9 +1,11 @@
 import { CYCLING_ROAD_REGIONS } from '$lib/cycling-roads';
 import { RACE_EVENTS } from '$lib/events';
 import { CLIMBS, FAMOUS_ROUTES } from '$lib/famous-routes';
-import { SITE_ORIGIN } from '$lib/seo';
-import { baseLocale, locales, localizeUrl } from '$lib/paraglide/runtime';
+import { alternateLinks, pageUrl } from '$lib/seo';
+import { locales } from '$lib/paraglide/runtime';
 import type { RequestHandler } from './$types';
+
+export const prerender = true;
 
 const ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
 	{ path: '/', changefreq: 'hourly', priority: '1.0' },
@@ -28,28 +30,23 @@ const ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
 	{ path: '/support', changefreq: 'monthly', priority: '0.5' }
 ];
 
-export const GET: RequestHandler = async () => {
-	const lastmod = new Date().toISOString().split('T')[0];
-
+export const GET: RequestHandler = () => {
+	// No per-page modification dates are available. A build or request date would be misleading.
 	const urls = ROUTES.flatMap(({ path, changefreq, priority }) => {
-		return locales.map((locale) => {
-			const loc = localizeUrl(`${SITE_ORIGIN}${path}`, { locale }).href;
-			const alternates = locales
-				.map(
-					(l) =>
-						`		<xhtml:link rel="alternate" hreflang="${l}" href="${localizeUrl(`${SITE_ORIGIN}${path}`, { locale: l }).href}" />`
-				)
-				.join('\n');
-			const xDefault = `		<xhtml:link rel="alternate" hreflang="x-default" href="${localizeUrl(`${SITE_ORIGIN}${path}`, { locale: baseLocale }).href}" />`;
-			return `	<url>
-		<loc>${loc}</loc>
-		<lastmod>${lastmod}</lastmod>
+		const alternates = alternateLinks(path)
+			.map(
+				({ locale, href }) =>
+					`		<xhtml:link rel="alternate" hreflang="${locale}" href="${href}" />`
+			)
+			.join('\n');
+		return locales.map(
+			(locale) => `	<url>
+		<loc>${pageUrl(path, locale)}</loc>
 		<changefreq>${changefreq}</changefreq>
 		<priority>${priority}</priority>
 ${alternates}
-${xDefault}
-	</url>`;
-		});
+	</url>`
+		);
 	}).join('\n');
 
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -60,7 +57,7 @@ ${urls}
 	return new Response(xml, {
 		headers: {
 			'Content-Type': 'application/xml; charset=utf-8',
-			'Cache-Control': 'public, max-age=3600'
+			'Cache-Control': 'public, max-age=0, must-revalidate'
 		}
 	});
 };

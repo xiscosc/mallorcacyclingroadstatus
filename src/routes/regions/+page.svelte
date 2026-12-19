@@ -4,7 +4,7 @@
 	import RegionTracks from '$lib/components/region-tracks.svelte';
 	import TodayChip from '$lib/components/today-chip.svelte';
 	import { regionById, regionName, regionDescription } from '$lib/regions';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { PageData, Snapshot } from './$types';
@@ -40,7 +40,7 @@
 	</select>
 	<RegionMap regionId={current.id} onselect={(id) => (selected = id)} />
 	<a
-		href={resolve('/regions/[id]', { id: current.id })}
+		href={pageHref('/regions/[id]', { id: current.id })}
 		class="group my-5 flex items-center gap-3 rounded-[10px] border p-4 hover:bg-muted/50"
 	>
 		<span class="flex flex-1 flex-col gap-1">

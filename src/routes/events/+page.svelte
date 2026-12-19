@@ -2,7 +2,7 @@
 	import ContentPage from '$lib/components/content-page.svelte';
 	import IncidentList from '$lib/components/incident-list.svelte';
 	import { eventKind, eventWhen, raceEvent } from '$lib/events';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -24,7 +24,7 @@
 			{@const def = raceEvent(entry.slug)!}
 			<li>
 				<a
-					href={resolve('/events/[slug]', { slug: entry.slug })}
+					href={pageHref('/events/[slug]', { slug: entry.slug })}
 					class="group flex items-center gap-3 rounded-[10px] border p-4 hover:bg-muted/50"
 				>
 					<span class="flex flex-1 flex-col gap-1">

@@ -19,7 +19,7 @@
 	import RideDatePicker from '$lib/components/ride-date-picker.svelte';
 	import ShareDialog from '$lib/components/share-dialog.svelte';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { Button } from '$lib/components/ui/button';
 	import PoweredByStrava from '$lib/components/powered-by-strava.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -119,8 +119,8 @@
 		}
 		const path =
 			'family' in track
-				? resolve('/routes/[slug]', { slug: track.slug })
-				: resolve('/climbs/[slug]', { slug: track.slug });
+				? pageHref('/routes/[slug]', { slug: track.slug })
+				: pageHref('/climbs/[slug]', { slug: track.slug });
 		const url = new URL(path, page.url.origin).href;
 		navigator.share({ title: checker.track?.name, text: statusText, url }).catch(() => {});
 	}

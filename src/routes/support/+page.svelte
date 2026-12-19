@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { regionName, regionDescription } from '$lib/regions';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { analytics, resetCookieChoice } from '$lib/analytics/client.svelte';
 	import * as Accordion from '$lib/components/ui/accordion';
 	import { Badge } from '$lib/components/ui/badge';
@@ -41,7 +41,7 @@
 		>
 			<div class="px-4 pb-4 md:px-0 md:pb-0">
 				<Button
-					href={resolve('/')}
+					href={pageHref('/')}
 					class="h-11 w-full gap-2 rounded-[10px] font-semibold hover:bg-primary/90 md:h-12"
 				>
 					<ArrowLeft />{m.support_back_to_map()}
@@ -232,7 +232,7 @@
 			</section>
 			<footer class="pt-6">
 				<a
-					href={resolve('/')}
+					href={pageHref('/')}
 					class="inline-flex items-center gap-2 text-sm font-medium hover:underline"
 				>
 					<ArrowLeft class="size-4" />{m.support_back_to_map()}

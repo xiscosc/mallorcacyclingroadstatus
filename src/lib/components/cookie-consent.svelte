@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { acceptCookies, analytics, declineCookies } from '$lib/analytics/client.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages';
@@ -16,7 +16,7 @@
 			<p class="mt-1 text-sm text-muted-foreground">
 				{m.cookie_consent_text()}
 				<a
-					href={`${resolve('/support')}#privacy`}
+					href={`${pageHref('/support')}#privacy`}
 					class="underline underline-offset-2 hover:text-foreground">{m.cookie_consent_more()}</a
 				>
 			</p>

@@ -1,13 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { SITE_NAME, SITE_ORIGIN, OG_IMAGE } from '$lib/seo';
-	import {
-		baseLocale,
-		deLocalizeUrl,
-		getLocale,
-		locales,
-		localizeUrl
-	} from '$lib/paraglide/runtime';
+	import { SITE_NAME, SITE_ORIGIN, OG_IMAGE, alternateLinks, pageUrl } from '$lib/seo';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { initAnalytics } from '$lib/analytics/client.svelte';
 	import DesktopHeader from '$lib/components/desktop-header.svelte';
 	import './layout.css';
@@ -24,30 +18,12 @@
 		es: 'es_ES',
 		ca: 'ca_ES'
 	};
-	const HREFLANG: Record<string, string> = {
-		en: 'en',
-		de: 'de',
-		es: 'es',
-		ca: 'ca'
-	};
-
 	const locale = $derived(getLocale());
 	const ogLocale = $derived(OG_LOCALE[locale] ?? 'en_GB');
 
-	// Strip the locale prefix so we can re-localize for each alternate.
-	const basePath = $derived(deLocalizeUrl(`${SITE_ORIGIN}${page.url.pathname}`).pathname);
-	const canonical = $derived(localizeUrl(`${SITE_ORIGIN}${basePath}`, { locale }).href);
-	const alternates = $derived(
-		locales.map((l) => ({
-			locale: l,
-			href: localizeUrl(`${SITE_ORIGIN}${basePath}`, { locale: l }).href
-		}))
-	);
-	const xDefaultHref = $derived(
-		localizeUrl(`${SITE_ORIGIN}${basePath}`, { locale: baseLocale }).href
-	);
-
-	const homeUrl = $derived(localizeUrl(`${SITE_ORIGIN}/`, { locale }).href);
+	const canonical = $derived(pageUrl(page.url.pathname, locale));
+	const alternates = $derived(alternateLinks(page.url.pathname));
+	const homeUrl = $derived(pageUrl('/', locale));
 	const jsonLd = $derived({
 		'@context': 'https://schema.org',
 		'@graph': [
@@ -100,9 +76,8 @@
 <svelte:head>
 	<link rel="canonical" href={canonical} />
 	{#each alternates as alt (alt.locale)}
-		<link rel="alternate" hreflang={HREFLANG[alt.locale]} href={alt.href} />
+		<link rel="alternate" hreflang={alt.locale} href={alt.href} />
 	{/each}
-	<link rel="alternate" hreflang="x-default" href={xDefaultHref} />
 	<meta name="robots" content="index, follow, max-image-preview:large" />
 	<meta name="theme-color" content="#0d171f" media="(prefers-color-scheme: dark)" />
 	<meta name="theme-color" content="#f8f5e4" media="(prefers-color-scheme: light)" />

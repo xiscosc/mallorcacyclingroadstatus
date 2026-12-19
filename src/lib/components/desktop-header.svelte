@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { localizedPath } from '$lib/seo';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import LanguageSwitcher from '$lib/components/language-switcher.svelte';
 	import ThemeSwitcher from '$lib/components/theme-switcher.svelte';
 	import { EXPLORE_LINKS } from '$lib/explore';
@@ -13,7 +14,7 @@
 </script>
 
 <header class="hidden h-14 shrink-0 items-center gap-6 border-b bg-background px-6 md:flex">
-	<a href={resolve('/')} class="flex shrink-0 items-center gap-2.5">
+	<a href={pageHref('/')} class="flex shrink-0 items-center gap-2.5">
 		<img
 			class="size-9 scale-[1.34] [mask-image:radial-gradient(ellipse,black_54%,transparent_71%)] dark:scale-100 dark:rounded-full dark:[mask-image:none]"
 			src="/favicons/android-chrome-192x192.png"
@@ -30,7 +31,7 @@
 			{#each EXPLORE_LINKS as link (link.href)}
 				<li>
 					<a
-						href={link.href}
+						href={localizedPath(link.href)}
 						aria-current={current(link.href) ? 'page' : undefined}
 						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground aria-[current]:text-foreground aria-[current]:underline aria-[current]:decoration-2 aria-[current]:underline-offset-[6px]"
 						>{link.label()}</a

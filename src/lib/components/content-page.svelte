@@ -1,13 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import SiteHeader from '$lib/components/site-header.svelte';
 	import IslandLinks from '$lib/components/island-links.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { SITE_ORIGIN } from '$lib/seo';
+	import { pageUrl } from '$lib/seo';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale, localizeUrl } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
@@ -34,7 +33,6 @@
 		children: Snippet;
 	} = $props();
 
-	const abs = (href: string) => localizeUrl(`${SITE_ORIGIN}${href}`, { locale: getLocale() }).href;
 	const breadcrumb = $derived({
 		'@context': 'https://schema.org',
 		'@graph': [
@@ -44,7 +42,7 @@
 					'@type': 'ListItem',
 					position: i + 1,
 					name: c.label,
-					item: i === all.length - 1 ? abs(page.url.pathname) : abs(c.href ?? '/')
+					item: i === all.length - 1 ? pageUrl(page.url.pathname) : pageUrl(c.href ?? '/')
 				}))
 			},
 			...jsonLd
@@ -72,7 +70,7 @@
 	<SiteHeader support />
 	<div class="px-4 pb-4 md:hidden">
 		<Button
-			href={resolve('/')}
+			href={pageHref('/')}
 			class="h-11 w-full gap-2 rounded-[10px] font-semibold hover:bg-primary/90"
 		>
 			<ArrowLeft />{m.support_back_to_map()}
@@ -88,7 +86,7 @@
 		<div class="mx-auto max-w-[48rem]">
 			<nav aria-label={m.nav_breadcrumb()} class="mb-4 text-xs text-muted-foreground">
 				<ol class="flex flex-wrap items-center gap-1">
-					<li><a href={resolve('/')} class="hover:underline">{m.nav_home()}</a></li>
+					<li><a href={pageHref('/')} class="hover:underline">{m.nav_home()}</a></li>
 					{#each crumbs as crumb, i (i)}
 						<li class="flex items-center gap-1">
 							<ChevronRight class="size-3" />

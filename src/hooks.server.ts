@@ -1,3 +1,4 @@
+import { building } from '$app/environment';
 import { isRedirect, type Handle, type HandleServerError } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { captureServerError, requestTarget, trackingContextHandle } from '$lib/server/analytics';
@@ -16,11 +17,14 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 		});
 	});
 
-export const handle: Handle = sequence(trackingContextHandle, handleParaglide);
+// Prerendered assets have no visitor or Cloudflare environment bindings.
+export const handle: Handle = building
+	? handleParaglide
+	: sequence(trackingContextHandle, handleParaglide);
 
 /** Unexpected server errors (5xx) go to PostHog's error tracking. */
 export const handleError: HandleServerError = ({ error, event, status }) => {
-	if (isRedirect(error) || status < 500) return;
+	if (building || isRedirect(error) || status < 500) return;
 	captureServerError(requestTarget(event), error, {
 		where: 'request',
 		route: event.route.id ?? 'unknown'

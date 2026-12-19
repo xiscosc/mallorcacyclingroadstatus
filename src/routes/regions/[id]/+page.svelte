@@ -6,7 +6,7 @@
 	import { regionById, regionName, regionDescription } from '$lib/regions';
 	import RegionMap from '$lib/components/region-map.svelte';
 	import RegionTracks from '$lib/components/region-tracks.svelte';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import type { PageData } from './$types';
 
@@ -20,7 +20,7 @@
 	description={m.region_meta_description({ region: name, roads: data.roads.length })}
 	heading={name}
 	lead={regionDescription(region)}
-	crumbs={[{ label: m.nav_regions(), href: resolve('/regions') }, { label: name }]}
+	crumbs={[{ label: m.nav_regions(), href: pageHref('/regions') }, { label: name }]}
 >
 	<div class="mb-6">
 		{#key region.id}

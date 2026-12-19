@@ -7,6 +7,8 @@ const config = {
 		runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 	},
 	kit: {
+		// Localize root-relative paths identically during SSR and client navigation.
+		paths: { relative: false },
 		adapter: adapter({
 			// Build-only config: tells the adapter to emit its generated worker to
 			// .svelte-kit/cloudflare/_worker.js (imported by src/worker.ts) instead of
