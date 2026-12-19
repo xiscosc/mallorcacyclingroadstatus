@@ -9,6 +9,7 @@
 		localizeUrl
 	} from '$lib/paraglide/runtime';
 	import { initAnalytics } from '$lib/analytics/client.svelte';
+	import DesktopHeader from '$lib/components/desktop-header.svelte';
 	import './layout.css';
 
 	let { children, data } = $props();
@@ -137,5 +138,6 @@
 	class="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] sm:h-dvh"
 	style="padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
+	<DesktopHeader />
 	{@render children()}
 </div>

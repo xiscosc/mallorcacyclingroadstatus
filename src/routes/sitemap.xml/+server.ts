@@ -1,4 +1,5 @@
 import { CYCLING_ROAD_REGIONS } from '$lib/cycling-roads';
+import { RACE_EVENTS } from '$lib/events';
 import { CLIMBS, FAMOUS_ROUTES } from '$lib/famous-routes';
 import { SITE_ORIGIN } from '$lib/seo';
 import { baseLocale, locales, localizeUrl } from '$lib/paraglide/runtime';
@@ -22,6 +23,8 @@ const ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
 		changefreq: 'daily',
 		priority: '0.7'
 	})),
+	{ path: '/events', changefreq: 'daily', priority: '0.7' },
+	...RACE_EVENTS.map((e) => ({ path: `/events/${e.slug}`, changefreq: 'daily', priority: '0.7' })),
 	{ path: '/support', changefreq: 'monthly', priority: '0.5' }
 ];
 

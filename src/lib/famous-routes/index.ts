@@ -76,7 +76,13 @@ const FAMILY_DESCRIPTION: Record<RouteFamily, () => string> = {
 };
 export const familyName = (family: RouteFamily) => FAMILY_NAME[family]();
 
-export const routeName = (r: Pick<FamousRouteDef, 'family' | 'start'>) =>
-	m.famous_route_name({ route: FAMILY_NAME[r.family](), start: START_NAME[r.start] });
+const startsWithVowel = (word: string) => /^[aeiouàèéíòóú]/i.test(word);
+
+/** Catalan elides "de" before a vowel ("des d'Alcúdia"); other locales use the same text for both. */
+export const routeName = (r: Pick<FamousRouteDef, 'family' | 'start'>) => {
+	const start = START_NAME[r.start];
+	const name = startsWithVowel(start) ? m.famous_route_name_elided : m.famous_route_name;
+	return name({ route: FAMILY_NAME[r.family](), start });
+};
 export const routeDescription = (r: Pick<FamousRouteDef, 'family'>) =>
 	FAMILY_DESCRIPTION[r.family]();

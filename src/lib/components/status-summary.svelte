@@ -13,13 +13,16 @@
 		notes,
 		generatedAt,
 		clearText,
-		blockedText
+		blockedText,
+		upcomingText = m.status_upcoming()
 	}: {
 		status: { blocked: boolean; today: Incident[]; upcoming: Incident[] };
 		notes: Record<string, Note>;
 		generatedAt: string | null;
 		clearText: string;
 		blockedText: string;
+		/** Heading over the incidents still to come. */
+		upcomingText?: string;
 	} = $props();
 	const updated = $derived(
 		generatedAt
@@ -53,7 +56,7 @@
 		<IncidentList incidents={status.today} {notes} />
 	{/if}
 	{#if status.upcoming.length}
-		<h2 class="pt-2 text-base font-semibold">{m.status_upcoming()}</h2>
+		<h2 class="pt-2 text-base font-semibold">{upcomingText}</h2>
 		<IncidentList incidents={status.upcoming} {notes} />
 	{/if}
 	<p class="text-xs text-muted-foreground">
