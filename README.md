@@ -108,8 +108,8 @@ English is served at `/`. The other homepages are `/de`, `/es` and `/ca`. The UR
 language regardless of browser settings or cookies. Use `pageHref` from `$lib/paths` for internal
 page links so the language survives navigation.
 
-`bun run build` generates `sitemap.xml` as a static asset. Run `node scripts/check-seo.mjs` after
-the build to check each listed page, its canonical URL, language alternates and internal links.
+Run `bun run build && bun test scripts/seo.test.ts` to check the generated sitemap, canonical URLs,
+language alternates and internal links. The test skips when the sitemap hasn't been built.
 
 ## Project conventions
 
