@@ -28,7 +28,7 @@ export const RACE_EVENTS: readonly RaceEvent[] = [
 		match: /mallorca\s*312/i,
 		website: 'https://mallorca312.com/en/',
 		month: 4,
-		// sportive.com/event/mallorca-312-2027 (checked 2026-12-19).
+		// mallorca312.com/en (checked 2026-12-19).
 		next: { start: '2027-04-24' }
 	},
 	{
@@ -36,10 +36,11 @@ export const RACE_EVENTS: readonly RaceEvent[] = [
 		name: 'Challenge Ciclista Mallorca',
 		kind: 'pro_race',
 		match:
-			/challenge (ciclista|mallorca femenina)|vuelta ciclista a mallorca|volta ciclista a mallorca|trofe[ou] (ses salines|calvi[aà]|serra de tramuntana|pollen[cç]a|andratx|palma|alc[uú]dia)/i,
+			/challenge (ciclista|mallorca femenina)|vuelta ciclista a mallorca|volta ciclista a mallorca|trofe[ou] (ses salines|calvi[aà]|serra de tramuntana|pollen[cç]a|andratx|palma|alc[uú]dia|llucmajor|mallorca fashion outlet)/i,
 		website: 'https://vueltamallorca.com/challenge-mallorca/en/',
-		// 2026 ran 24 January – 1 February; 2027's dates aren't out yet.
-		month: 1
+		month: 1,
+		// Men's races; the women's run 23–25 January. vueltamallorca.com (checked 2026-12-19).
+		next: { start: '2027-01-27', end: '2027-01-31' }
 	},
 	{
 		slug: 'ironman-70-3-alcudia',
@@ -54,6 +55,13 @@ export const RACE_EVENTS: readonly RaceEvent[] = [
 ];
 
 export const raceEvent = (slug: string) => RACE_EVENTS.find((e) => e.slug === slug);
+
+/** A few sourced lines on each event; keep them to what the organiser states. */
+export const EVENT_ABOUT: Record<string, () => string> = {
+	'mallorca-312': m.event_about_mallorca_312,
+	'challenge-ciclista-mallorca': m.event_about_challenge_ciclista_mallorca,
+	'ironman-70-3-alcudia': m.event_about_ironman_70_3_alcudia
+};
 
 export const EVENT_KIND: Record<RaceEvent['kind'], () => string> = {
 	sportive: m.event_kind_sportive,
@@ -104,11 +112,17 @@ export function eventYear(event: RaceEvent, today = DateTime.now().setZone(ZONE)
 	return today.month > event.month ? today.year + 1 : today.year;
 }
 
-/** "Next edition: 24 April 2027", or the month it's usually held, in `locale`. */
+/** "Next edition: 24 April 2027" (or a range), else the month it's usually held, in `locale`. */
 export function eventWhen(event: RaceEvent, locale: string) {
 	const start = nextStart(event);
-	if (start)
-		return m.event_next_date({ date: start.setLocale(locale).toLocaleString(DateTime.DATE_FULL) });
+	if (start) {
+		const format = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: ZONE });
+		const end = event.next?.end ? DateTime.fromISO(event.next.end, { zone: ZONE }) : null;
+		const date = end
+			? format.formatRange(start.toJSDate(), end.toJSDate())
+			: format.format(start.toJSDate());
+		return m.event_next_date({ date });
+	}
 	const month = DateTime.fromObject({ month: event.month }).setLocale(locale).toFormat('LLLL');
 	return m.event_usual_month({ month });
 }

@@ -2,7 +2,7 @@
 	import ContentPage from '$lib/components/content-page.svelte';
 	import CyclingMap from '$lib/components/cycling-map.svelte';
 	import StatusSummary from '$lib/components/status-summary.svelte';
-	import { EVENT_KIND, eventWhen, eventYear, nextStart, raceEvent } from '$lib/events';
+	import { EVENT_ABOUT, EVENT_KIND, eventWhen, eventYear, nextStart, raceEvent } from '$lib/events';
 	import { createRouteChecker } from '$lib/route-check.svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
@@ -15,6 +15,7 @@
 	const year = $derived(eventYear(def));
 	const incidents = $derived([...data.status.today, ...data.status.upcoming]);
 	const checker = createRouteChecker(() => incidents);
+	const roads = $derived([...new Set(incidents.map((i) => i.roadName))].sort());
 
 	// Only once a date is published: Google drops events without a start date.
 	const jsonLd = $derived.by(() => {
@@ -69,6 +70,34 @@
 			<p class="text-sm text-muted-foreground">{m.event_none_detail()}</p>
 		</section>
 	{/if}
+
+	<section class="flex flex-col gap-2 pb-8">
+		<h2 class="text-xl font-semibold tracking-tight">{m.event_about_heading()}</h2>
+		<p class="leading-relaxed">{EVENT_ABOUT[def.slug]()}</p>
+	</section>
+
+	<section class="flex flex-col gap-4 pb-8">
+		<h2 class="text-xl font-semibold tracking-tight">{m.event_faq_heading()}</h2>
+		<div>
+			<h3 class="font-semibold">{m.event_faq_roads_q({ event: def.name })}</h3>
+			<p class="mt-1 leading-relaxed text-muted-foreground">
+				{roads.length ? m.event_faq_roads_a({ roads: roads.join(', ') }) : m.event_faq_roads_none()}
+			</p>
+		</div>
+		<div>
+			<h3 class="font-semibold">{m.event_faq_published_q({ event: def.name })}</h3>
+			<p class="mt-1 leading-relaxed text-muted-foreground">{m.event_faq_published_a()}</p>
+		</div>
+		<div>
+			<h3 class="font-semibold">{m.event_faq_ride_q()}</h3>
+			<p class="mt-1 leading-relaxed text-muted-foreground">{m.event_faq_ride_a()}</p>
+			<a
+				href={resolve('/')}
+				class="mt-1 inline-block text-sm font-medium underline underline-offset-2"
+				>{m.event_faq_ride_link()}</a
+			>
+		</div>
+	</section>
 
 	<section class="flex flex-col gap-2 pb-8 text-sm">
 		<a

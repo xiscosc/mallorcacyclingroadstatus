@@ -6,7 +6,6 @@
 	import IslandLinks from '$lib/components/island-links.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { SITE_ORIGIN } from '$lib/seo';
-	import { FAMOUS_ROUTES } from '$lib/famous-routes';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, localizeUrl } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -34,14 +33,6 @@
 		jsonLd?: object[];
 		children: Snippet;
 	} = $props();
-
-	const explore = [
-		{ href: resolve('/where-to-ride'), label: m.nav_where_to_ride },
-		{ href: resolve('/regions'), label: m.nav_regions },
-		...(FAMOUS_ROUTES.length ? [{ href: resolve('/routes'), label: m.nav_routes }] : []),
-		{ href: resolve('/climbs'), label: m.nav_climbs },
-		{ href: resolve('/events'), label: m.nav_events }
-	];
 
 	const abs = (href: string) => localizeUrl(`${SITE_ORIGIN}${href}`, { locale: getLocale() }).href;
 	const breadcrumb = $derived({
@@ -75,49 +66,24 @@
 	{@html jsonLdScript}
 </svelte:head>
 
-<main class="relative flex flex-1 flex-col md:flex-row">
-	<aside class="contents md:block md:w-[clamp(19rem,31vw,22rem)] md:shrink-0 md:px-6">
-		<SiteHeader support />
-		<div
-			class="contents md:sticky md:top-0 md:flex md:min-h-[calc(100dvh-7rem)] md:flex-col md:gap-8 md:py-6"
+<main class="relative flex flex-1 flex-col">
+	<!-- Phones: header, back button, then the article as a sheet and the partner links under it.
+	     From `md` up the layout's top bar does the navigating, so the page is one centred article. -->
+	<SiteHeader support />
+	<div class="px-4 pb-4 md:hidden">
+		<Button
+			href={resolve('/')}
+			class="h-11 w-full gap-2 rounded-[10px] font-semibold hover:bg-primary/90"
 		>
-			<div class="px-4 pb-4 md:px-0 md:pb-0">
-				<Button
-					href={resolve('/')}
-					class="h-11 w-full gap-2 rounded-[10px] font-semibold hover:bg-primary/90 md:h-12"
-				>
-					<ArrowLeft />{m.support_back_to_map()}
-				</Button>
-				<nav
-					aria-label={m.nav_explore()}
-					class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs md:mt-6 md:flex-col md:gap-0 md:divide-y md:text-sm"
-				>
-					{#each explore as link (link.href)}
-						<a
-							href={link.href}
-							aria-current={page.url.pathname.endsWith(link.href)
-								? 'page'
-								: crumbs[0]?.href === link.href
-									? 'location'
-									: undefined}
-							class="group flex items-center justify-between gap-2 py-1 font-medium hover:underline aria-[current]:font-bold md:py-3.5"
-						>
-							{link.label()}
-							<ChevronRight
-								class="hidden size-4 shrink-0 text-muted-foreground group-hover:text-foreground md:block"
-							/>
-						</a>
-					{/each}
-				</nav>
-			</div>
-			<div class="order-last mt-auto px-4 py-2 md:p-0">
-				<IslandLinks />
-			</div>
-		</div>
-	</aside>
+			<ArrowLeft />{m.support_back_to_map()}
+		</Button>
+	</div>
+	<div class="order-last px-4 py-2 md:hidden">
+		<IslandLinks />
+	</div>
 
 	<article
-		class="min-w-0 flex-1 rounded-t-2xl bg-card px-5 py-7 text-card-foreground sm:px-8 md:rounded-none md:py-12 lg:px-14"
+		class="min-w-0 flex-1 rounded-t-2xl bg-card px-5 py-7 text-card-foreground sm:px-8 md:rounded-none md:py-12"
 	>
 		<div class="mx-auto max-w-[48rem]">
 			<nav aria-label={m.nav_breadcrumb()} class="mb-4 text-xs text-muted-foreground">
@@ -136,10 +102,13 @@
 				</ol>
 			</nav>
 			<header class="pb-6">
-				<h1 class="text-3xl font-bold tracking-tight md:pr-20 md:text-4xl">{heading}</h1>
+				<h1 class="text-3xl font-bold tracking-tight md:text-4xl">{heading}</h1>
 				{#if lead}<p class="mt-3 leading-relaxed text-muted-foreground">{lead}</p>{/if}
 			</header>
 			{@render children()}
+			<div class="mt-8 hidden max-w-sm md:block">
+				<IslandLinks />
+			</div>
 		</div>
 	</article>
 </main>
