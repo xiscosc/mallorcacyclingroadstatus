@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ContentPage from '$lib/components/content-page.svelte';
 	import IncidentList from '$lib/components/incident-list.svelte';
-	import { EVENT_KIND, eventWhen, raceEvent } from '$lib/events';
+	import { eventKind, eventWhen, raceEvent } from '$lib/events';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -22,7 +22,6 @@
 	<ul class="flex flex-col gap-3 pb-8">
 		{#each data.events as entry (entry.slug)}
 			{@const def = raceEvent(entry.slug)!}
-			{@const published = entry.today + entry.upcoming}
 			<li>
 				<a
 					href={resolve('/events/[slug]', { slug: entry.slug })}
@@ -31,18 +30,18 @@
 					<span class="flex flex-1 flex-col gap-1">
 						<span class="flex flex-wrap items-center justify-between gap-2">
 							<span class="font-semibold group-hover:underline">{def.name}</span>
-							{#if published}
+							{#if entry.published}
 								<span
 									class="inline-flex items-center gap-1 text-sm font-medium text-[#a34412] dark:text-amber-200"
 								>
-									<TriangleAlert class="size-4" />{m.events_published({ count: published })}
+									<TriangleAlert class="size-4" />{m.events_published({ count: entry.published })}
 								</span>
 							{:else}
 								<span class="text-sm text-muted-foreground">{m.events_none_published()}</span>
 							{/if}
 						</span>
 						<span class="text-sm text-muted-foreground"
-							>{EVENT_KIND[def.kind]()} · {eventWhen(def, getLocale())}</span
+							>{eventKind(def)} · {eventWhen(def, getLocale())}</span
 						>
 					</span>
 					<ChevronRight class="size-4 shrink-0" />

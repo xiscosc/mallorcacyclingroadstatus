@@ -11,8 +11,8 @@ export const load: PageServerLoad = async (event) => {
 		generatedAt: snapshot.generatedAt,
 		notes: snapshot.notes,
 		events: RACE_EVENTS.map((e) => {
-			const status = eventStatus(e, snapshot.incidents, snapshot.notes, date);
-			return { slug: e.slug, today: status.today.length, upcoming: status.upcoming.length };
+			const { today, upcoming } = eventStatus(e, snapshot.incidents, snapshot.notes, date);
+			return { slug: e.slug, published: today.length + upcoming.length };
 		}),
 		others: otherEvents(snapshot.incidents, snapshot.notes)
 	};

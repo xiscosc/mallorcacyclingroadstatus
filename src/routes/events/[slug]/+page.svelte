@@ -2,7 +2,14 @@
 	import ContentPage from '$lib/components/content-page.svelte';
 	import CyclingMap from '$lib/components/cycling-map.svelte';
 	import StatusSummary from '$lib/components/status-summary.svelte';
-	import { EVENT_ABOUT, EVENT_KIND, eventWhen, eventYear, nextStart, raceEvent } from '$lib/events';
+	import {
+		eventAbout,
+		eventKind,
+		eventWhen,
+		eventYear,
+		raceEvent,
+		sportsEventJsonLd
+	} from '$lib/events';
 	import { createRouteChecker } from '$lib/route-check.svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
@@ -17,38 +24,14 @@
 	const checker = createRouteChecker(() => incidents);
 	const roads = $derived([...new Set(incidents.map((i) => i.roadName))].sort());
 
-	// Only once a date is published: Google drops events without a start date.
-	const jsonLd = $derived.by(() => {
-		const start = nextStart(def);
-		if (!start) return [];
-		return [
-			{
-				'@type': 'SportsEvent',
-				name: `${def.name} ${start.year}`,
-				startDate: def.next!.start,
-				...(def.next!.end ? { endDate: def.next!.end } : {}),
-				eventStatus: 'https://schema.org/EventScheduled',
-				eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-				location: {
-					'@type': 'Place',
-					name: 'Mallorca',
-					address: {
-						'@type': 'PostalAddress',
-						addressRegion: 'Balearic Islands',
-						addressCountry: 'ES'
-					}
-				},
-				url: def.website
-			}
-		];
-	});
+	const jsonLd = $derived(sportsEventJsonLd(def));
 </script>
 
 <ContentPage
 	title={m.event_meta_title({ event: def.name, year })}
 	description={m.event_meta_description({ event: def.name, year })}
 	heading={m.event_heading({ event: def.name, year })}
-	lead={`${EVENT_KIND[def.kind]()} · ${eventWhen(def, getLocale())}`}
+	lead={`${eventKind(def)} · ${eventWhen(def, getLocale())}`}
 	crumbs={[{ label: m.nav_events(), href: resolve('/events') }, { label: def.name }]}
 	{jsonLd}
 >
@@ -73,7 +56,7 @@
 
 	<section class="flex flex-col gap-2 pb-8">
 		<h2 class="text-xl font-semibold tracking-tight">{m.event_about_heading()}</h2>
-		<p class="leading-relaxed">{EVENT_ABOUT[def.slug]()}</p>
+		<p class="leading-relaxed">{eventAbout(def)}</p>
 	</section>
 
 	<section class="flex flex-col gap-4 pb-8">
