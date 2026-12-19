@@ -39,7 +39,8 @@
 		{ href: resolve('/where-to-ride'), label: m.nav_where_to_ride },
 		{ href: resolve('/regions'), label: m.nav_regions },
 		...(FAMOUS_ROUTES.length ? [{ href: resolve('/routes'), label: m.nav_routes }] : []),
-		{ href: resolve('/climbs'), label: m.nav_climbs }
+		{ href: resolve('/climbs'), label: m.nav_climbs },
+		{ href: resolve('/events'), label: m.nav_events }
 	];
 
 	const abs = (href: string) => localizeUrl(`${SITE_ORIGIN}${href}`, { locale: getLocale() }).href;

@@ -1,10 +1,11 @@
 import { isBusOnlyClosure } from '$lib/cycling-roads';
 import { findAffectedIncidents, parseGpxDocument } from '$lib/gpx';
-import { isActiveOn, type Incident } from '$lib/incidents';
+import { isActiveOn, type Incident, type IncidentNote } from '$lib/incidents';
 import { densify, DENSIFY_M } from '$lib/share';
 import { DateTime } from 'luxon';
 import { loadCatalogGpx } from '$lib/famous-routes';
 import { DOMParser } from '@xmldom/xmldom';
+import { eventIncidents, type RaceEvent } from '$lib/events';
 
 /** Incidents still to come within this many days are listed as "coming up". */
 const UPCOMING_DAYS = 14;
@@ -22,9 +23,9 @@ export const brief = (status: Status) => ({
 	blocked: status.blocked
 });
 
-function split(incidents: Incident[], date: string): Status {
+function split(incidents: Incident[], date: string, days = UPCOMING_DAYS): Status {
 	const day = DateTime.fromISO(date, { zone: 'Europe/Madrid' });
-	const horizon = day.plus({ days: UPCOMING_DAYS }).endOf('day').toJSDate();
+	const horizon = day.plus({ days }).endOf('day').toJSDate();
 	const today = incidents.filter((i) => isActiveOn(i, date));
 	const upcoming = incidents.filter(
 		(i) =>
@@ -61,4 +62,14 @@ export async function routeStatus(
 	const track = parseGpxDocument(new DOMParser().parseFromString(xml, 'application/xml'));
 	const hits = await findAffectedIncidents(densify(track, DENSIFY_M), incidents);
 	return split(hits, date);
+}
+
+/** An event's closures today and every one already published after it: events are announced weeks ahead. */
+export function eventStatus(
+	event: RaceEvent,
+	incidents: Incident[],
+	notes: Record<string, IncidentNote>,
+	date: string
+): Status {
+	return split(eventIncidents(event, incidents, notes), date, 366);
 }
