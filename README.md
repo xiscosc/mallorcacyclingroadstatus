@@ -104,9 +104,12 @@ Strings live in `messages/<locale>.json` (en, de, es, ca — keys must match acr
 Paraglide's Vite plugin compiles them into `src/lib/paraglide/` (gitignored). Use `m.<key>()`
 from `$lib/paraglide/messages` in components.
 
-English is served at `/`; other locales are prefixed (`/de/`, `/es/`, `/ca/`). Locale resolution
-order is `cookie → preferredLanguage → url → baseLocale`. See `CLAUDE.md` for the full notes on
-the reroute hook, non-localized paths (sitemap, robots), and the language switcher.
+English is served at `/`. The other homepages are `/de`, `/es` and `/ca`. The URL determines the
+language regardless of browser settings or cookies. Use `pageHref` from `$lib/paths` for internal
+page links so the language survives navigation.
+
+Run `bun run build && bun test scripts/seo.test.ts` to check the generated sitemap, canonical URLs,
+language alternates and internal links. The test skips when the sitemap hasn't been built.
 
 ## Project conventions
 

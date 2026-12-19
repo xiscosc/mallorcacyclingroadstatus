@@ -6,7 +6,7 @@
 	import CatalogMap from '$lib/components/catalog-map.svelte';
 	import { famousRoute, routeName, routeDescription } from '$lib/famous-routes';
 	import { regionById, regionName } from '$lib/regions';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import type { PageData } from './$types';
 
@@ -38,7 +38,7 @@
 		gain: formatWhole(route.gainM)
 	})}
 	heading={name}
-	crumbs={[{ label: m.nav_routes(), href: resolve('/routes') }, { label: name }]}
+	crumbs={[{ label: m.nav_routes(), href: pageHref('/routes') }, { label: name }]}
 	jsonLd={[trip]}
 >
 	{#key route.id}
@@ -62,7 +62,7 @@
 	<section class="flex flex-col gap-2 pb-4 text-sm">
 		<h2 class="text-xl font-semibold tracking-tight">{m.climb_more_heading()}</h2>
 		{#each route.regions as id (id)}
-			<a href={resolve('/regions/[id]', { id })} class="font-medium underline underline-offset-2"
+			<a href={pageHref('/regions/[id]', { id })} class="font-medium underline underline-offset-2"
 				>{regionName(regionById(id)!)}</a
 			>
 		{/each}

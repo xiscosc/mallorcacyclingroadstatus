@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { deserialize } from '$app/forms';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { page } from '$app/state';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -42,7 +42,7 @@
 			const res = await fetch('?/share', { method: 'POST', body: form });
 			const result = deserialize(await res.text());
 			const id = result.type === 'success' ? result.data?.id : undefined;
-			if (typeof id === 'string') url = `${page.url.origin}${resolve('/share/[id]', { id })}`;
+			if (typeof id === 'string') url = `${page.url.origin}${pageHref('/share/[id]', { id })}`;
 			else error = m.share_error();
 		} catch {
 			error = m.share_error();

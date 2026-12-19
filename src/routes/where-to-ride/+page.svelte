@@ -7,7 +7,7 @@
 	import { regionById, regionName } from '$lib/regions';
 	import { pickReason } from '$lib/pick-reason';
 	import { ZONE } from '$lib/weather';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { DateTime } from 'luxon';
@@ -49,13 +49,13 @@
 >
 	<nav class="flex gap-2 pb-6 text-sm" aria-label={m.where_day_nav()}>
 		<a
-			href={resolve('/where-to-ride')}
+			href={pageHref('/where-to-ride')}
 			aria-current={!data.isTomorrow ? 'page' : undefined}
 			class={['rounded-full border px-3 py-1', !data.isTomorrow && 'bg-foreground text-background']}
 			>{m.where_today()}</a
 		>
 		<a
-			href="{resolve('/where-to-ride')}?day=tomorrow"
+			href="{pageHref('/where-to-ride')}?day=tomorrow"
 			aria-current={data.isTomorrow ? 'page' : undefined}
 			class={['rounded-full border px-3 py-1', data.isTomorrow && 'bg-foreground text-background']}
 			>{m.where_tomorrow()}</a
@@ -69,7 +69,7 @@
 				<Trophy class="size-4" aria-hidden="true" />{m.where_best()}
 			</p>
 			<a
-				href={resolve('/regions/[id]', { id: region.id })}
+				href={pageHref('/regions/[id]', { id: region.id })}
 				class="text-2xl font-semibold tracking-tight hover:underline">{regionName(region)}</a
 			>
 			<p class="text-sm">{pickReason(best.summary, best.incidents, best.blocked)}</p>
@@ -87,7 +87,7 @@
 		<section class="flex flex-col gap-3 pb-8">
 			<div class="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 class="text-xl font-semibold tracking-tight">{m.where_routes_heading()}</h2>
-				<a href={resolve('/routes')} class="text-sm font-semibold underline underline-offset-2"
+				<a href={pageHref('/routes')} class="text-sm font-semibold underline underline-offset-2"
 					>{m.famous_routes_all()}</a
 				>
 			</div>
@@ -111,7 +111,7 @@
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="text-xl font-semibold tracking-tight">{m.where_regions_heading()}</h2>
 			<a
-				href={resolve('/regions')}
+				href={pageHref('/regions')}
 				class="inline-flex items-center gap-1 text-sm font-semibold hover:underline"
 				><MapIcon class="size-4" />{m.region_map_link()}</a
 			>
@@ -123,7 +123,7 @@
 					<span class="flex items-baseline gap-2">
 						<span class="w-5 text-muted-foreground tabular-nums">{i + 1}.</span>
 						<a
-							href={resolve('/regions/[id]', { id: region.id })}
+							href={pageHref('/regions/[id]', { id: region.id })}
 							class="font-semibold hover:underline">{regionName(region)}</a
 						>
 					</span>

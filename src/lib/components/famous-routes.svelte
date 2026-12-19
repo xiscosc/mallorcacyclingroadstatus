@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import TrackSummary from './track-summary.svelte';
 	import {
@@ -83,7 +83,7 @@
 		{/each}
 	</ul>
 	<a
-		href={group === 'climbs' ? resolve('/climbs') : `${resolve('/routes')}?more=${group}`}
+		href={group === 'climbs' ? pageHref('/climbs') : `${pageHref('/routes')}?more=${group}`}
 		class="flex items-center justify-between gap-2 px-1 py-3 text-[13px] font-semibold hover:underline"
 	>
 		{group === 'climbs' ? m.see_all_climbs() : m.see_more_routes()}

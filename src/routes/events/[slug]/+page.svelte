@@ -11,7 +11,7 @@
 		sportsEventJsonLd
 	} from '$lib/events';
 	import { createRouteChecker } from '$lib/route-check.svelte';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -32,7 +32,7 @@
 	description={m.event_meta_description({ event: def.name, year })}
 	heading={m.event_heading({ event: def.name, year })}
 	lead={`${eventKind(def)} · ${eventWhen(def, getLocale())}`}
-	crumbs={[{ label: m.nav_events(), href: resolve('/events') }, { label: def.name }]}
+	crumbs={[{ label: m.nav_events(), href: pageHref('/events') }, { label: def.name }]}
 	{jsonLd}
 >
 	{#if incidents.length}
@@ -75,7 +75,7 @@
 			<h3 class="font-semibold">{m.event_faq_ride_q()}</h3>
 			<p class="mt-1 leading-relaxed text-muted-foreground">{m.event_faq_ride_a()}</p>
 			<a
-				href={resolve('/')}
+				href={pageHref('/')}
 				class="mt-1 inline-block text-sm font-medium underline underline-offset-2"
 				>{m.event_faq_ride_link()}</a
 			>
@@ -90,7 +90,7 @@
 			class="inline-flex items-center gap-1 font-medium underline underline-offset-2"
 			>{m.event_website({ event: def.name })}<ExternalLink class="size-3.5" /></a
 		>
-		<a href={resolve('/events')} class="font-medium underline underline-offset-2"
+		<a href={pageHref('/events')} class="font-medium underline underline-offset-2"
 			>{m.event_all_link()}</a
 		>
 	</section>

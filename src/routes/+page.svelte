@@ -13,7 +13,7 @@
 	import FamousRoutes from '$lib/components/famous-routes.svelte';
 	import { DateTime } from 'luxon';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -82,7 +82,7 @@
 		<SiteHeader />
 		<div class="bg-background px-4 pb-2 md:px-0 md:pt-5 md:pb-0">
 			<a
-				href={resolve('/where-to-ride')}
+				href={pageHref('/where-to-ride')}
 				class="flex items-center gap-2 rounded-[10px] border border-primary/20 bg-primary/10 px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15"
 			>
 				<Compass class="size-5" />{m.nav_where_to_ride()}<ChevronRight class="ml-auto size-4" />
@@ -137,7 +137,7 @@
 						{/if}
 					</div>
 					<div class="flex flex-wrap items-center justify-between gap-1">
-						<a href={resolve('/support')} class="hover:underline">{m.footer_contact()}</a>
+						<a href={pageHref('/support')} class="hover:underline">{m.footer_contact()}</a>
 						<a
 							href="https://revolut.me/xiscosc"
 							target="_blank"

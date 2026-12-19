@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { pageHref } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { hasEnded, type Incident, type IncidentNote } from '$lib/incidents';
 	import { onMount } from 'svelte';
@@ -39,7 +39,7 @@
 		<AltitudeVisualizer {checker} {notes} class="border" />
 	{/if}
 	<div class="flex flex-wrap gap-2">
-		<Button href="{resolve('/')}?route={id}" variant="outline">
+		<Button href="{pageHref('/')}?route={id}" variant="outline">
 			<MapIcon />{m.route_open_map()}
 		</Button>
 		<Button href="/routes/{id}.gpx" variant="outline" download>
