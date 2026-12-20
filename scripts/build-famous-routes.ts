@@ -43,6 +43,17 @@ const P = {
 	collHonor: [2.731342, 39.72723],
 	orient: [2.759768, 39.734385],
 	alaro: [2.792038, 39.708452],
+	// Ma-1043 over Coll de sa Creu: its foot at sa Teulera, a hairpin (keeps BRouter off a
+	// footpath shortcut) and the 384 m pass; Coll des Tords on the Ma-1016 and its foot at
+	// Establiments. Ends taken from Climbfinder's climb profiles, checked against OSM.
+	saCreuFoot: [2.60968, 39.57433],
+	saCreuHairpin: [2.57892, 39.57878],
+	collSaCreu: [2.56361, 39.58194],
+	collTords: [2.55742, 39.5931],
+	establiments: [2.6049, 39.62056],
+	// Es Capdellà village, and Galilea's pass on the Ma-1032 (OSM).
+	esCapdella: [2.470447, 39.578521],
+	galilea: [2.504298, 39.607977],
 	andratx: [2.421186, 39.574679],
 	estellencs: [2.481122, 39.652833],
 	banyalbufar: [2.513281, 39.687142],
@@ -162,6 +173,25 @@ const ROUTE_WAYPOINTS: Record<string, LngLat[]> = {
 		P.palma
 	],
 	'orient-from-palma': [P.palma, P.bunyola, P.collHonor, P.orient, P.collOrient, P.alaro, P.palma],
+	'sa-creu-from-palma': [
+		P.palma,
+		P.saCreuFoot,
+		P.saCreuHairpin,
+		P.collSaCreu,
+		P.collTords,
+		P.establiments,
+		P.palma
+	],
+	'galilea-from-palma': [
+		P.palma,
+		P.saCreuFoot,
+		P.saCreuHairpin,
+		P.collSaCreu,
+		P.calvia,
+		P.esCapdella,
+		P.galilea,
+		P.palma
+	],
 	'sant-salvador-from-felanitx': [P.felanitx, P.santSalvador, P.portocolom, P.felanitx],
 	'south-coast-from-palma': [
 		P.palma,
@@ -186,6 +216,8 @@ const CLIMB_WAYPOINTS: Record<string, LngLat[]> = {
 	'coll-de-sa-batalla': [P.caimari, P.collSaBatalla],
 	'coll-d-orient': [P.alaro, P.collOrient],
 	'coll-d-honor': [P.bunyola, P.collHonor],
+	'coll-de-sa-creu': [P.saCreuFoot, P.saCreuHairpin, P.collSaCreu],
+	'coll-des-tords': [P.establiments, P.collTords],
 	valldemossa: [P.esgleieta, P.valldemossa],
 	'sant-salvador': [P.felanitx, P.santSalvador],
 	cura: [P.randaVillage, P.santuariCura]
