@@ -52,7 +52,7 @@
 					'Strava route check',
 					'Ride-day weather forecast with wind speed and direction',
 					'Route elevation profile with climbs',
-					'Famous Mallorca cycling routes and climbs status',
+					'Favorite Mallorca cycling routes and climbs status',
 					'Daily cycling conditions by region'
 				],
 				about: {

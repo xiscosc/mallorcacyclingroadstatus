@@ -60,7 +60,9 @@ const FAMILY_NAME: Record<RouteFamily, () => string> = {
 	'sant-salvador': m.famous_sant_salvador_name,
 	'south-coast': m.famous_south_coast_name,
 	llevant: m.famous_llevant_name,
-	orient: m.famous_orient_name
+	orient: m.famous_orient_name,
+	'sa-creu': m.famous_sa_creu_name,
+	galilea: m.famous_galilea_name
 };
 const FAMILY_DESCRIPTION: Record<RouteFamily, () => string> = {
 	'sa-calobra': m.famous_sa_calobra_description,
@@ -72,7 +74,9 @@ const FAMILY_DESCRIPTION: Record<RouteFamily, () => string> = {
 	'sant-salvador': m.famous_sant_salvador_description,
 	'south-coast': m.famous_south_coast_description,
 	llevant: m.famous_llevant_description,
-	orient: m.famous_orient_description
+	orient: m.famous_orient_description,
+	'sa-creu': m.famous_sa_creu_description,
+	galilea: m.famous_galilea_description
 };
 export const familyName = (family: RouteFamily) => FAMILY_NAME[family]();
 

@@ -24,7 +24,9 @@ export type RouteFamily =
 	| 'south-coast'
 	| 'randa-south'
 	| 'llevant'
-	| 'orient';
+	| 'orient'
+	| 'sa-creu'
+	| 'galilea';
 
 export type FamousRouteDef = {
 	slug: string;
@@ -78,6 +80,18 @@ export const FAMOUS_ROUTE_DEFS: FamousRouteDef[] = [
 		['Ma-10']
 	),
 	route('orient', 'palma', ['pla-central', 'tramuntana-raiguer', 'tramuntana-core'], ['Ma-2100']),
+	route(
+		'sa-creu',
+		'palma',
+		['tramuntana-south-west'],
+		['Ma-1043', 'Ma-1016', 'Ma-1041', 'Ma-1042', 'Ma-1040']
+	),
+	route(
+		'galilea',
+		'palma',
+		['tramuntana-south-west'],
+		['Ma-1043', 'Ma-1016', 'Ma-1015', 'Ma-1032', 'Ma-1041']
+	),
 	route('randa', 'palma', ['pla-central', 'south-migjorn'], ['Ma-5010', 'Ma-5017', 'Ma-5018']),
 	route(
 		'randa',
@@ -129,6 +143,18 @@ export const CLIMB_DEFS: ClimbDef[] = [
 	},
 	{ slug: 'coll-d-orient', name: "Coll d'Orient", roads: ['Ma-2100'], region: 'tramuntana-core' },
 	{ slug: 'coll-d-honor', name: "Coll d'Honor", roads: ['Ma-2100'], region: 'tramuntana-core' },
+	{
+		slug: 'coll-de-sa-creu',
+		name: 'Coll de sa Creu',
+		roads: ['Ma-1043'],
+		region: 'tramuntana-south-west'
+	},
+	{
+		slug: 'coll-des-tords',
+		name: 'Coll des Tords',
+		roads: ['Ma-1041', 'Ma-1016'],
+		region: 'tramuntana-south-west'
+	},
 	{
 		slug: 'valldemossa',
 		name: 'Valldemossa',
