@@ -1,0 +1,26 @@
+# The Consell's server sends the wrong intermediate certificate, which Workers' fetch rejects (526).
+# This copies its two layers to the "feed" release, where the cron reads them. Once the certificate
+# is fixed, point CONSELL_POINTS_URL and CONSELL_LINES_URL back at the Consell and delete this file.
+name: Consell feed
+on:
+  schedule:
+    # 45 min before each run of the Worker's cron, as GitHub can start late.
+    - cron: '15 5,11,17,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          POINTS_URL: ${{ secrets.CONSELL_POINTS_URL }}
+          LINES_URL: ${{ secrets.CONSELL_LINES_URL }}
+        run: |
+          curl -ksSf --retry 3 --max-time 60 "$POINTS_URL" -o points.json
+          curl -ksSf --retry 3 --max-time 60 "$LINES_URL" -o lines.json
+          jq -e '.features | type == "array"' points.json lines.json
+          gh release view feed >/dev/null 2>&1 || gh release create feed --latest=false --notes 'Road incident data copied from the Consell de Mallorca for the cron.'
+          gh release upload feed points.json lines.json --clobber
